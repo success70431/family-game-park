@@ -337,6 +337,45 @@ button { cursor: pointer; touch-action: manipulation; }
   .sg-actions .btn.big { min-height: 54px; font-size: 17px; padding-inline: 16px; }
 }
 </style>
+<style>
+/* おみせの画面 */
+.purse { background: var(--yellow); border-radius: 14px; padding: 9px 18px; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.goods { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; }
+.goods li { background: var(--paper); border: 3px solid transparent; border-radius: var(--radius); padding: 14px; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.goods li.worn { border-color: var(--ink); }
+.goods .btn { width: 100%; padding-inline: 8px; }
+.goods small { color: var(--ink-soft); font-size: 14px; }
+.goods-pic { height: 104px; width: 100%; display: grid; place-items: center; }
+.goods-pic .card, .person > .card { --cw: 68px; }
+.plate-sample { width: 100%; max-width: 220px; height: 72px; border-radius: 14px; display: grid; place-items: center; border: 1px solid var(--line); }
+.title-sample { font-size: 18px; background: #e8efea; border-radius: 10px; padding: 8px 12px; }
+.dialog .goods-pic { margin-bottom: 10px; }
+
+/* なふだ（ホームのプレイヤー・対戦の席） */
+.plate-dots.plate-dots { background: #fff4cf radial-gradient(#fbe59d 5px, transparent 5.6px) 0 0 / 26px 26px; }
+.plate-sakura.plate-sakura { background: #ffe9ef radial-gradient(#fcd3dd 6px, transparent 6.6px) 0 0 / 38px 34px; }
+.plate-sky.plate-sky { background: linear-gradient(#bfe3f8, #f3fbff); }
+.plate-rainbow.plate-rainbow { background: linear-gradient(100deg, #ffd4d0, #ffeab5 28%, #d5f2c8 52%, #c8e6fb 76%, #e5d6f7); }
+.plate-night.plate-night { background: #33437f radial-gradient(rgb(255 233 160 / .5) 1.5px, transparent 2.1px) 6px 4px / 34px 27px; color: #fff; --ink-soft: #dde3f7; }
+.plate-night .order { border-color: #fff; }
+
+/* カードのデザイン。色と数字の見やすさは変えない */
+.card[class*="skin-"]::before { content: ""; position: absolute; inset: 0; border-radius: calc(var(--cw) * .07); }
+.card.skin-sakura { border-color: #f9b4c6; }
+.card.skin-sakura::before { background: radial-gradient(rgb(255 255 255 / .34) 24%, transparent 26%) 0 0 / 30% 22%; }
+.card.skin-wave { border-color: #8fd0ee; }
+.card.skin-wave::before { background: repeating-radial-gradient(circle at 50% 120%, rgb(255 255 255 / .26) 0 4%, transparent 4% 9%); }
+.card.skin-night { border-color: #4a5aa3; }
+.card.skin-night::before { background: radial-gradient(#ffeb9c 11%, transparent 14%) 0 0 / 25% 18%; opacity: .75; }
+.card.skin-gold { border-color: #d9a21b; box-shadow: 0 0 0 1px #9c6d06, 0 2px 6px rgb(20 40 50 / .4); }
+.card.skin-gold::before { background: linear-gradient(120deg, rgb(255 240 170 / .6), transparent 32% 62%, rgb(255 240 170 / .55)); box-shadow: inset 0 0 0 calc(var(--cw) * .025) #ffe48a; }
+@media (max-width: 640px) {
+  .purse { font-size: 17px; padding: 8px 12px; }
+  .bar h1 { font-size: 22px; }
+  .goods { grid-template-columns: repeat(2, 1fr); }
+  .page > .seg button { font-size: 14px; padding: 4px; }
+}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -456,12 +495,19 @@ button { cursor: pointer; touch-action: manipulation; }
 (function (root) {
   const FGP = (root.FGP = root.FGP || {});
   const FORMAT = 'family-game-park';
-  const VERSION = 1;
+  const VERSION = 2;
   const AVATARS = ['cat', 'bear', 'penguin', 'fox', 'rabbit', 'frog'];
 
   /* 仕様を変えたら VERSION を上げ、旧→新の変換をここに足す。
-     例: MIGRATIONS[1] = (player) => ({ ...player, newField: 0 }) */
-  const MIGRATIONS = {};
+     番号は変換前の版。1→2 はおみせの追加（unlocked は使われていなかった） */
+  const LOOKS = { deco: '', plate: '', skin: '' };
+  const MIGRATIONS = {
+    1: (player) => {
+      if (player === null || typeof player !== 'object') return player;
+      const { unlocked, ...rest } = player;
+      return { ...rest, purchases: {}, ...LOOKS };
+    },
+  };
 
   const newId = (prefix) =>
     prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -470,7 +516,7 @@ button { cursor: pointer; touch-action: manipulation; }
     const at = now || new Date().toISOString();
     return {
       id: id || newId('p'), name, avatar, xp: 0, coins: 0, title: '',
-      achievements: {}, stats: {}, history: [], unlocked: [],
+      achievements: {}, stats: {}, history: [], purchases: {}, ...LOOKS,
       revision: 1, createdAt: at, updatedAt: at, profileAt: at,
     };
   }
@@ -489,7 +535,7 @@ button { cursor: pointer; touch-action: manipulation; }
     if (!isText(raw.name, 10) || !raw.name.trim()) bad('名前');
     if (!isCount(raw.xp) || !isCount(raw.coins) || !isCount(raw.revision)) bad('数値');
     if (!isDate(raw.updatedAt) || !isDate(raw.createdAt)) bad('日時');
-    if (!isObj(raw.stats) || !isObj(raw.achievements) || !Array.isArray(raw.history)) bad('記録');
+    if (!isObj(raw.stats) || !isObj(raw.achievements) || !isObj(raw.purchases) || !Array.isArray(raw.history)) bad('記録');
 
     const stats = {};
     for (const [k, s] of Object.entries(raw.stats)) {
@@ -504,6 +550,13 @@ button { cursor: pointer; touch-action: manipulation; }
       if (!isKey(k) || !isDate(at)) bad('実績');
       achievements[k] = at;
     }
+    const purchases = {};
+    for (const [k, x] of Object.entries(raw.purchases)) {
+      if (!isKey(k) || !isObj(x) || !isCount(x.price) || !isDate(x.at)) bad('買った物');
+      purchases[k] = { price: x.price, at: x.at };
+    }
+    // 知らない見た目（新しい品物）も名前は残し、絵を出すときに標準のものにする
+    const look = (v) => (isKey(v) ? v : '');
     const history = raw.history.slice(0, FGP.progress.HISTORY_MAX).map((x) => {
       if (!isObj(x) || !isKey(x.matchId) || !isKey(x.gameId) || !isDate(x.playedAt)) bad('対戦履歴');
       if (![x.rank, x.xp, x.coins].every(isCount) || !Array.isArray(x.names)) bad('対戦履歴');
@@ -513,10 +566,10 @@ button { cursor: pointer; touch-action: manipulation; }
     });
     return {
       id: raw.id, name: raw.name.trim(),
-      avatar: AVATARS.includes(raw.avatar) ? raw.avatar : AVATARS[0],
+      avatar: look(raw.avatar) || AVATARS[0],
       xp: raw.xp, coins: raw.coins, title: isText(raw.title, 20) ? raw.title : '',
       achievements, stats, history,
-      unlocked: Array.isArray(raw.unlocked) ? raw.unlocked.filter(isKey).slice(0, 200) : [],
+      purchases, deco: look(raw.deco), plate: look(raw.plate), skin: look(raw.skin),
       revision: raw.revision, createdAt: raw.createdAt, updatedAt: raw.updatedAt,
       // 名前・アバター・称号を最後に変えた日時（ない場合もある）
       profileAt: isDate(raw.profileAt) ? raw.profileAt : raw.createdAt,
@@ -565,10 +618,11 @@ button { cursor: pointer; touch-action: manipulation; }
     return incoming.updatedAt === local.updatedAt ? 'same' : 'diverged';
   }
 
+  const FACE = ['name', 'avatar', 'title', 'deco', 'plate', 'skin', 'profileAt'];
   const later = (a, b) => (Date.parse(a) > Date.parse(b) ? a : b);
   /**
    * 同じ人の2つのデータを合わせる。別々に遊んでいたら、local だけの対戦を remote に足す。
-   * 名前・アバター・称号は、あとから変えたほうを使う
+   * 名前や見た目は、あとから変えたほうを使う。買った物は両方の分を残し、その分のコインを引く
    */
   function merge(local, remote) {
     const state = compare(remote, local);
@@ -579,16 +633,65 @@ button { cursor: pointer; touch-action: manipulation; }
       for (const x of extras(local, remote).reverse()) base = FGP.progress.applyResult(base, x).player;
       base.history.sort((a, b) => Date.parse(b.playedAt) - Date.parse(a.playedAt));
     }
+    const lack = Object.entries((start === local ? remote : local).purchases).filter(([k]) => !Object.hasOwn(base.purchases, k));
+    const cost = lack.reduce((sum, [, x]) => sum + x.price, 0);
     const face = Date.parse(local.profileAt) > Date.parse(remote.profileAt) ? local : remote;
-    const { name, avatar, title, profileAt } = face;
-    if (base === start && ['name', 'avatar', 'title', 'profileAt'].every((k) => base[k] === face[k])) return base;
+    const own = Object.fromEntries(FACE.map((k) => [k, face[k]]));
+    if (base === start && !lack.length && FACE.every((k) => base[k] === own[k])) return base;
     return {
-      ...base, name, avatar, title, profileAt,
+      ...base, ...own,
+      purchases: { ...base.purchases, ...Object.fromEntries(lack) },
+      coins: Math.max(0, base.coins - cost),
       revision: Math.max(local.revision, remote.revision) + 1, updatedAt: later(local.updatedAt, remote.updatedAt),
     };
   }
 
   FGP.save = { FORMAT, VERSION, AVATARS, newId, createPlayer, cleanPlayer, toFile, parseFile, fileName, compare, merge };
+})(globalThis);
+</script>
+<script>
+/* おみせ。売るのは見た目だけで、勝ち負けには影響しない。
+   品物を足すときは ITEMS に1行足し、絵を ui.js（avatar・deco）か shop.css（plate・skin）に足す。
+   id は買った記録に残るので、あとから変えない。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  // slot はプレイヤーのどの項目に身につけるか
+  const KINDS = [
+    { id: 'deco', name: 'かざり' },
+    { id: 'avatar', name: 'アバター' },
+    { id: 'plate', name: 'なふだ' },
+    { id: 'skin', name: 'カード' },
+    { id: 'title', name: '称号' },
+  ];
+  const item = (kind, look, name, price) => ({ id: `${kind}-${look}`, kind, look, name, price });
+  const ITEMS = [
+    item('deco', 'ribbon', 'リボン', 80), item('deco', 'flower', 'おはな', 80), item('deco', 'hat', 'パーティーぼうし', 150),
+    item('deco', 'halo', 'てんしのわ', 250), item('deco', 'crown', 'おうかん', 500),
+    item('avatar', 'panda', 'パンダ', 150), item('avatar', 'octopus', 'たこ', 150), item('avatar', 'owl', 'ふくろう', 250),
+    item('avatar', 'lion', 'ライオン', 300), item('avatar', 'dragon', 'ドラゴン', 600),
+    item('plate', 'dots', 'みずたま', 60), item('plate', 'sakura', 'さくら', 120), item('plate', 'sky', 'あおぞら', 120),
+    item('plate', 'rainbow', 'にじ', 250), item('plate', 'night', 'ほしぞら', 300),
+    item('skin', 'sakura', 'さくらのカード', 150), item('skin', 'wave', 'なみのカード', 150),
+    item('skin', 'night', 'よぞらのカード', 300), item('skin', 'gold', 'きんのカード', 600),
+    { ...item('title', 'morning', 'はやおき名人', 60), look: 'はやおき名人' }, { ...item('title', 'snack', 'おやつ大臣', 60), look: 'おやつ大臣' },
+    { ...item('title', 'smile', 'えがおの達人', 100), look: 'えがおの達人' }, { ...item('title', 'legend', '伝説のゲーマー', 400), look: '伝説のゲーマー' },
+  ];
+  const get = (id) => ITEMS.find((x) => x.id === id);
+  const owns = (p, id) => Object.hasOwn(p.purchases, id);
+
+  /** 買ってすぐ身につけた新しいプレイヤーを返す（元データは変えない） */
+  function buy(p, id, now) {
+    const x = get(id);
+    if (!x) throw new Error('品物がありません');
+    if (owns(p, id)) throw new Error('もう持っています');
+    if (p.coins < x.price) throw new Error('コインが足りません');
+    const at = now || new Date().toISOString();
+    return {
+      ...p, coins: p.coins - x.price, purchases: { ...p.purchases, [id]: { price: x.price, at } },
+      [x.kind]: x.look, revision: p.revision + 1, updatedAt: at, profileAt: at,
+    };
+  }
+  FGP.shop = { KINDS, ITEMS, get, owns, buy };
 })(globalThis);
 </script>
 <script>
@@ -930,19 +1033,39 @@ button { cursor: pointer; touch-action: manipulation; }
     fox: ['#a8d3ee', `<path d="M18 52 16 14 44 30ZM82 52 84 14 56 30Z" fill="#c9571d"/><path d="M50 26C24 26 14 48 18 60c6 14 24 28 32 28s26-14 32-28C86 48 76 26 50 26Z" fill="#e8762c"/><path d="M18 60c14-2 26 6 32 18 6-12 18-20 32-18-6 14-24 28-32 28S24 74 18 60Z" fill="#fff"/>${eyes(54)}<circle cx="50" cy="82" r="5.5" fill="#22304a"/>`],
     rabbit: ['#c3c8f2', `<ellipse cx="36" cy="24" rx="9" ry="22" fill="#fff"/><ellipse cx="64" cy="24" rx="9" ry="22" fill="#fff"/><ellipse cx="36" cy="26" rx="4" ry="14" fill="#f3a9b5"/><ellipse cx="64" cy="26" rx="4" ry="14" fill="#f3a9b5"/><circle cx="50" cy="62" r="30" fill="#fff"/>${eyes(58, 39, 61)}<path d="M46 67h8l-4 5z" fill="#ec7f92"/><circle cx="30" cy="69" r="5" fill="#f9d0d6"/><circle cx="70" cy="69" r="5" fill="#f9d0d6"/>`],
     frog: ['#f9dc8c', `<circle cx="30" cy="32" r="15" fill="#57a65b"/><circle cx="70" cy="32" r="15" fill="#57a65b"/><ellipse cx="50" cy="60" rx="38" ry="29" fill="#6cbd6e"/><circle cx="30" cy="31" r="9" fill="#fff"/><circle cx="70" cy="31" r="9" fill="#fff"/>${eyes(32, 31, 69)}<path d="M28 64q22 18 44 0" stroke="#22304a" stroke-width="3" fill="none" stroke-linecap="round"/>`],
+    panda: ['#bfe0b0', `<circle cx="24" cy="30" r="13" fill="#2b3040"/><circle cx="76" cy="30" r="13" fill="#2b3040"/><circle cx="50" cy="56" r="34" fill="#fff"/><ellipse cx="35" cy="54" rx="10" ry="12" fill="#2b3040" transform="rotate(20 35 54)"/><ellipse cx="65" cy="54" rx="10" ry="12" fill="#2b3040" transform="rotate(-20 65 54)"/><circle cx="37" cy="53" r="4" fill="#fff"/><circle cx="63" cy="53" r="4" fill="#fff"/><ellipse cx="50" cy="67" rx="6" ry="4" fill="#2b3040"/><path d="M42 74q8 7 16 0" stroke="#2b3040" stroke-width="2.6" fill="none" stroke-linecap="round"/>`],
+    octopus: ['#a9dbe8', `<path d="M18 74q-8 14 4 14t10-10q0 14 10 14t8-12q0 12 10 12t10-14q-2 10 10 10t4-14Z" fill="#c93f4d"/><circle cx="50" cy="52" r="34" fill="#e4596a"/>${eyes(52, 37, 63)}<ellipse cx="50" cy="66" rx="8" ry="6" fill="#fbd0c4" stroke="#22304a" stroke-width="2.6"/><circle cx="27" cy="62" r="5" fill="#f59aa0"/><circle cx="73" cy="62" r="5" fill="#f59aa0"/>`],
+    owl: ['#e6d3b0', `<path d="M18 22 38 30H62L82 22 84 60a34 32 0 0 1-68 0Z" fill="#8a6544"/><circle cx="35" cy="50" r="16" fill="#fff4da"/><circle cx="65" cy="50" r="16" fill="#fff4da"/><circle cx="36" cy="50" r="7.5" fill="#22304a"/><circle cx="64" cy="50" r="7.5" fill="#22304a"/><path d="M44 60h12l-6 11z" fill="#f2a01e"/><path d="M34 80l5 4 5-4 6 4 6-4 5 4 5-4" stroke="#fff4da" stroke-width="3" fill="none" stroke-linecap="round"/>`],
+    lion: ['#cfe3a8', `<circle cx="50" cy="55" r="41" fill="#b4601f"/><g fill="#b4601f"><circle cx="15" cy="40" r="10"/><circle cx="85" cy="40" r="10"/><circle cx="14" cy="68" r="10"/><circle cx="86" cy="68" r="10"/></g><circle cx="50" cy="57" r="29" fill="#f6bd4f"/>${eyes(53, 39, 61)}<ellipse cx="50" cy="68" rx="13" ry="9" fill="#fff1d0"/><path d="M45 63h10l-5 5z" fill="#22304a"/><path d="M50 68v4" stroke="#22304a" stroke-width="2.4"/>`],
+    dragon: ['#f3c9d8', `<path d="M28 34 18 8 42 26ZM72 34 82 8 58 26Z" fill="#f6d27a"/><path d="M14 54 2 44 6 66ZM86 54 98 44 94 66Z" fill="#2f8f6b"/><ellipse cx="50" cy="56" rx="36" ry="33" fill="#3fae83"/><ellipse cx="50" cy="71" rx="25" ry="15" fill="#c9efcf"/>${eyes(50, 35, 65)}<circle cx="43" cy="66" r="2.6" fill="#22304a"/><circle cx="57" cy="66" r="2.6" fill="#22304a"/><path d="M34 74q16 11 32 0" stroke="#22304a" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M38 77l4 7 4-5zM62 77l-4 7-4-5z" fill="#fff"/>`],
     robot: ['#d7dde6', `<path d="M50 12v14" stroke="#6b7890" stroke-width="4"/><circle cx="50" cy="12" r="6" fill="#e0483c"/><rect x="20" y="26" width="60" height="54" rx="12" fill="#8b99b0"/><rect x="29" y="38" width="42" height="20" rx="8" fill="#22304a"/><circle cx="40" cy="48" r="4.5" fill="#7fe3d0"/><circle cx="60" cy="48" r="4.5" fill="#7fe3d0"/><path d="M38 69h24" stroke="#22304a" stroke-width="4" stroke-linecap="round"/>`],
   };
+  // 頭のてっぺんの高さ。かざりをのせる位置
+  const HEAD = { cat: 27, bear: 25, penguin: 23, fox: 30, rabbit: 37, frog: 35, robot: 28, panda: 25, octopus: 23, owl: 31, lion: 26, dragon: 27 };
+  // 頭のてっぺんを (0, 0) として描く
+  const DECO = {
+    ribbon: '<g transform="translate(20 3) rotate(18)" stroke="#a82f55" stroke-width="2" stroke-linejoin="round"><path d="M0 0-17-10V10ZM0 0 17-10V10Z" fill="#ef6b95"/><circle r="5" fill="#f8a5bf"/></g>',
+    flower: '<g transform="translate(21 4)"><g fill="#fff" stroke="#d98aa0" stroke-width="1.5"><circle cy="-8" r="6"/><circle cx="7.6" cy="-2.5" r="6"/><circle cx="4.7" cy="6.5" r="6"/><circle cx="-4.7" cy="6.5" r="6"/><circle cx="-7.6" cy="-2.5" r="6"/></g><circle r="5" fill="#f3b61f"/></g>',
+    hat: '<path d="M-15 5 0-22 15 5Q0 10-15 5Z" fill="#2171bd" stroke="#174f86" stroke-width="2" stroke-linejoin="round"/><path d="M-10-3 7-9M-13 4 12-1" stroke="#f3b61f" stroke-width="3.5"/><circle cy="-21" r="4" fill="#dc4437"/>',
+    halo: '<ellipse cy="-11" rx="21" ry="6.5" fill="none" stroke="#d99a12" stroke-width="7"/><ellipse cy="-11" rx="21" ry="6.5" fill="none" stroke="#ffe27a" stroke-width="4"/>',
+    crown: '<path d="M-20 5-22-15-10-6 0-21 10-6 22-15 20 5Z" fill="#f8c32c" stroke="#a87208" stroke-width="2.5" stroke-linejoin="round"/><circle cy="-3" r="3.4" fill="#dc4437"/><circle cx="-11" cy="-1" r="2.6" fill="#2171bd"/><circle cx="11" cy="-1" r="2.6" fill="#2171bd"/>',
+  };
+  const has = (o, k) => Object.hasOwn(o, k || '');
   /** アバターの絵の中身（viewBox 0 0 100 100 のSVG） */
-  function faceSvg(kind) {
-    const [bg, face] = FACES[kind] || FACES.cat;
-    return `<rect width="100" height="100" fill="${bg}"/>${face}`;
+  function faceSvg(kind, deco) {
+    const id = has(FACES, kind) ? kind : 'cat';
+    const [bg, face] = FACES[id];
+    return `<rect width="100" height="100" fill="${bg}"/>${face}` + (has(DECO, deco) ? `<g transform="translate(50 ${HEAD[id]})">${DECO[deco]}</g>` : '');
   }
-  function avatar(kind, cls) {
+  /** who: { avatar, deco }（プレイヤーか対戦の席） */
+  function avatar(who, cls) {
     return h('span', {
       class: 'avatar ' + (cls || ''), 'aria-hidden': 'true',
-      svg: `<svg viewBox="0 0 100 100">${faceSvg(kind)}</svg>`,
+      svg: `<svg viewBox="0 0 100 100">${faceSvg(who.avatar, who.deco)}</svg>`,
     });
   }
+  /** なふだの模様につける class */
+  const plate = (who) => (who.plate ? 'plate-' + who.plate : '');
 
   /** 選択肢つきの確認窓。押されたボタンの value（閉じたら null）を返す。
       body を関数にすると、窓を閉じて値を返す done(value) を受け取れる */
@@ -980,7 +1103,7 @@ button { cursor: pointer; touch-action: manipulation; }
     timer = setTimeout(() => t.remove(), 3800);
   }
 
-  FGP.ui = { h, faceSvg, avatar, ask, toast };
+  FGP.ui = { h, faceSvg, avatar, plate, ask, toast };
 })(globalThis);
 </script>
 <script>
@@ -1101,6 +1224,7 @@ button { cursor: pointer; touch-action: manipulation; }
     const me = s.seats[s.turn].name;
     hand.splice(hand.indexOf(card), 1);
     s.discard.push(card);
+    s.topBy = s.turn; // 場のカードを、出した人のデザインで見せるため
     s.color = isWild(card) ? color : card.color;
     s.passes = 0;
     say(s, `${me}が「${label(card)}」を出した` + (isWild(card) ? `。色は${COLOR_NAME[color]}` : ''));
@@ -1187,7 +1311,7 @@ button { cursor: pointer; touch-action: manipulation; }
 (function (root) {
   const FGP = root.FGP;
   const G = FGP.colorCard;
-  const { h, avatar, ask } = FGP.ui;
+  const { h, avatar, plate, ask } = FGP.ui;
   const CPU_WAIT = 1300;
 
   const petals = [0, 72, 144, 216, 288].map((a) => {
@@ -1229,6 +1353,7 @@ button { cursor: pointer; touch-action: manipulation; }
     if (card.kind !== 'num') el.append(h('span', { class: 'word' }, G.KIND_NAME[card.kind]));
     return el;
   }
+  const skin = (seat) => (seat?.skin ? ' skin-' + seat.skin : '');
   const backEl = () => {
     const el = h('div', { class: 'card back', 'aria-hidden': 'true' });
     el.innerHTML = four;
@@ -1291,8 +1416,8 @@ button { cursor: pointer; touch-action: manipulation; }
     function seatEl(seat, i) {
       const left = s.hands[i].length;
       const now = i === s.turn && s.phase !== 'over';
-      return h('div', { class: `seat ${now ? 'now' : ''} ${left === 1 ? 'one' : ''}`, 'aria-current': now ? 'true' : null },
-        avatar(seat.avatar, 'sm'),
+      return h('div', { class: `seat ${plate(seat)} ${now ? 'now' : ''} ${left === 1 ? 'one' : ''}`, 'aria-current': now ? 'true' : null },
+        avatar(seat, 'sm'),
         h('div', { class: 'who' }, h('b', {}, seat.name), h('small', {}, now ? 'いまの番' : left === 1 ? 'あと1枚！' : '')),
         h('span', { class: 'left', 'aria-label': `のこり${left}枚` }, String(left)));
     }
@@ -1305,10 +1430,10 @@ button { cursor: pointer; touch-action: manipulation; }
           h('button', { class: 'btn main big', onclick: () => ctx.finish(s) }, '結果を見る'));
       }
       if (me.kind === 'cpu') {
-        return h('div', { class: 'cover' }, avatar(me.avatar), h('h2', {}, `${me.name}が考えています…`));
+        return h('div', { class: 'cover' }, avatar(me), h('h2', {}, `${me.name}が考えています…`));
       }
       if (!open) {
-        return h('div', { class: 'cover' }, avatar(me.avatar, 'lg'),
+        return h('div', { class: 'cover' }, avatar(me, 'lg'),
           h('div', {}, h('h2', {}, `${me.name}の番`), h('p', {}, 'ほかの人は手札を見ないでね')),
           h('button', { class: 'btn main big', onclick: () => { open = true; render(); } }, '手札を見る'));
       }
@@ -1334,7 +1459,7 @@ button { cursor: pointer; touch-action: manipulation; }
           const ok = legal.has(c.id);
           const isPicked = c.id === picked || (drawn && c.id === s.drawnId);
           return cardEl(c, {
-            class: (ok || isPicked ? '' : 'no') + (isPicked ? ' pick' : ''), 'data-id': c.id,
+            class: (ok || isPicked ? '' : 'no') + (isPicked ? ' pick' : '') + skin(me), 'data-id': c.id,
             disabled: !ok, 'aria-pressed': String(isPicked),
             onclick: () => {
               if (picked === c.id) return playCard(c);
@@ -1363,7 +1488,7 @@ button { cursor: pointer; touch-action: manipulation; }
         h('div', { class: 'middle' },
           h('div', { class: 'piles' },
             h('div', { class: 'pile' }, backEl(), `山札 ${s.deck.length}枚`),
-            h('div', { class: 'pile' }, cardEl(t, { class: landed ? 'landed' : '' }), '場のカード'),
+            h('div', { class: 'pile' }, cardEl(t, { class: (landed ? 'landed' : '') + skin(s.seats[s.topBy]) }), '場のカード'),
             h('div', { class: 'nowcolor' }, swatch(s.color), `いまは${G.COLOR_NAME[s.color]}`)),
           h('div', { class: 'news', 'aria-live': 'polite' }, news.length ? news.map((x) => h('p', {}, x)) : h('p', {}, `${s.seats[s.turn].name}からスタート！`))),
         h('section', { class: 'handarea', 'aria-label': '手札' }, handArea())));
@@ -1396,6 +1521,8 @@ button { cursor: pointer; touch-action: manipulation; }
     create: G.create, mount, showRules,
     options: [{ key: 'handSize', label: 'ゲームの長さ', value: 7, choices: [[5, 'みじかめ・5枚'], [7, 'ふつう・7枚']] }],
     resultText: (r) => (r.left ? `のこり${r.left}枚` : '手札をなくした！'),
+    /** おみせの見本用 */
+    sample: (look) => cardEl({ kind: 'num', color: 'blue', value: 7 }, { class: look ? 'skin-' + look : '' }),
     /** ホーム画面用の絵 */
     art: () => h('div', { class: 'fan', 'aria-hidden': 'true' },
       cardEl({ kind: 'num', color: 'red', value: 7 }), cardEl({ kind: 'share', color: 'yellow' }),
@@ -1714,7 +1841,7 @@ button { cursor: pointer; touch-action: manipulation; }
 (function (root) {
   const FGP = root.FGP;
   const S = FGP.sugoroku;
-  const { h, avatar, faceSvg, ask } = FGP.ui;
+  const { h, avatar, plate, faceSvg, ask } = FGP.ui;
   const CELL = 120;
   const RING = ['#dc4437', '#2171bd', '#2c8f55', '#8a4fb0'];
   const INK = '#22304a';
@@ -1783,7 +1910,7 @@ button { cursor: pointer; touch-action: manipulation; }
       return `<g transform="translate(${x} ${y})"><rect x="-50" y="-50" width="100" height="100" rx="22" fill="${FILL[k]}" stroke="${INK}" stroke-width="3"/>${ICON[k] ? `<g transform="translate(-27 -42) scale(.9)">${ICON[k]}</g>` : ''}<text y="39">${LABEL[k]}</text></g>`;
     };
     const secrets = m.secrets.map((r, k) => `<g class="sg-secret" data-secret="${k}">${road([m.cells[r.entry], ...r.cells, m.cells[r.exit]], 'sg-path')}${r.cells.map((c, i) => square(c, r.kinds[i])).join('')}</g>`).join('');
-    const pawns = s.seats.map((x, i) => `<g class="sg-pawn" data-pawn="${i}"><circle r="27" fill="${RING[i]}"/><svg x="-22" y="-22" width="44" height="44" viewBox="0 0 100 100"><clipPath id="sg-clip-${i}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#sg-clip-${i})">${faceSvg(x.avatar)}</g></svg></g>`).join('');
+    const pawns = s.seats.map((x, i) => `<g class="sg-pawn" data-pawn="${i}"><circle r="27" fill="${RING[i]}"/><svg x="-22" y="-22" width="44" height="44" viewBox="0 0 100 100"><clipPath id="sg-clip-${i}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#sg-clip-${i})">${faceSvg(x.avatar, x.deco)}</g></svg></g>`).join('');
     const el = h('div', { class: 'sg-board', svg:
       `<svg viewBox="0 0 ${w} ${ht}" role="img" aria-label="${m.name}の盤面">${secrets}${road(m.cells, 'sg-road')}${m.cells.map((c, i) => square(c, m.main[i])).join('')}${pawns}</svg>` });
     return { el, at };
@@ -1831,8 +1958,8 @@ button { cursor: pointer; touch-action: manipulation; }
         const p = s.players[i];
         const now = !busy && i === s.turn && s.phase !== 'over';
         const note = p.goal ? `${p.goal}番目にゴール` : p.rest ? '次はお休み' : s.laps > 1 ? `${p.lap}周目` : '';
-        return h('div', { class: 'sg-seat ' + (now ? 'now' : ''), style: `--ring:${RING[i]}`, 'aria-current': now ? 'true' : null },
-          avatar(x.avatar, 'sm'),
+        return h('div', { class: `sg-seat ${plate(x)} ${now ? 'now' : ''}`, style: `--ring:${RING[i]}`, 'aria-current': now ? 'true' : null },
+          avatar(x, 'sm'),
           h('div', { class: 'who' }, h('b', {}, x.name), h('small', {}, note || ' ')),
           h('div', { class: 'have' },
             h('span', { class: 'medals', 'aria-label': `メダル${p.medals}枚` }, icon('m'), String(p.medals)),
@@ -1879,7 +2006,7 @@ button { cursor: pointer; touch-action: manipulation; }
       const arg = {};
       if (S.ITEMS[id].target) {
         arg.target = await ask({ title: `「${S.ITEMS[id].name}」をだれに使う？`, buttons: cancel, body: list(S.targets(s, id).map((i) => ({
-          value: i, pic: avatar(s.seats[i].avatar, 'sm'), name: s.seats[i].name, note: `メダル${s.players[i].medals}枚` }))) });
+          value: i, pic: avatar(s.seats[i], 'sm'), name: s.seats[i].name, note: `メダル${s.players[i].medals}枚` }))) });
         if (arg.target === null || dead) return;
       }
       if (id === 'aim') {
@@ -1974,8 +2101,8 @@ button { cursor: pointer; touch-action: manipulation; }
 /* 共通の画面（ホーム・対戦準備・結果・プレイヤー）と画面の切りかえ */
 (function (root) {
   const FGP = root.FGP;
-  const { h, avatar, ask, toast } = FGP.ui;
-  const { store, save, progress, games, cloud } = FGP;
+  const { h, avatar, plate, ask, toast } = FGP.ui;
+  const { store, save, progress, games, cloud, shop } = FGP;
   const app = document.getElementById('app');
   const MAX_PLAYERS = 12;
   let cleanup = null;
@@ -2018,8 +2145,9 @@ button { cursor: pointer; touch-action: manipulation; }
       })),
       h('section', { class: 'section' }, h('h2', {}, 'プレイヤー'),
         h('div', { class: 'people' }, store.players().map((p) =>
-          h('button', { class: 'person', onclick: () => detail(p.id) }, avatar(p.avatar), personInfo(p)))),
+          h('button', { class: 'person ' + plate(p), onclick: () => detail(p.id) }, avatar(p), personInfo(p)))),
         h('div', { class: 'row' },
+          store.players().length > 0 && h('button', { class: 'btn main', onclick: chooseShop }, 'おみせ'),
           store.players().length < MAX_PLAYERS && h('button', { class: 'btn', onclick: addPlayer }, 'プレイヤーを追加'),
           h('button', { class: 'btn', onclick: importFile }, 'セーブデータを読み込む'),
           h('button', { class: 'btn', onclick: dataMenu }, 'データの管理')),
@@ -2053,12 +2181,12 @@ button { cursor: pointer; touch-action: manipulation; }
         h('section', { class: 'section' }, h('h2', {}, 'だれが遊ぶ？（押した順に番がまわります）'),
           h('div', { class: 'people' }, people.map((p) => {
             const i = setup.ids.indexOf(p.id);
-            return h('button', { class: 'person ' + (i >= 0 ? 'on' : ''), 'aria-pressed': String(i >= 0), onclick: () => {
+            return h('button', { class: `person ${plate(p)} ${i >= 0 ? 'on' : ''}`, 'aria-pressed': String(i >= 0), onclick: () => {
               if (i >= 0) setup.ids.splice(i, 1);
               else if (n < game.maxSeats) setup.ids.push(p.id);
               else return toast(`参加できるのは${game.maxSeats}人までです`);
               render();
-            } }, avatar(p.avatar), personInfo(p), h('span', { class: 'order' }, i >= 0 ? String(i + 1) : ''));
+            } }, avatar(p), personInfo(p), h('span', { class: 'order' }, i >= 0 ? String(i + 1) : ''));
           }))),
         h('section', { class: 'options' },
           h('div', { class: 'panel' }, h('h3', {}, 'コンピューターの人数'), seg(setup, 'cpu', [[0, 'なし'], [1, '1'], [2, '2'], [3, '3']], (v) => v + n > game.maxSeats)),
@@ -2078,7 +2206,7 @@ button { cursor: pointer; touch-action: manipulation; }
       }
       const seats = setup.ids.map((id) => {
         const p = store.player(id);
-        return { id, name: p.name, avatar: p.avatar, kind: 'human' };
+        return { id, name: p.name, avatar: p.avatar, deco: p.deco, plate: p.plate, skin: p.skin, kind: 'human' };
       });
       for (let i = 1; i <= setup.cpu; i++) seats.push({ id: 'cpu-' + i, name: 'ロボ' + i, avatar: 'robot', kind: 'cpu', level: setup.level });
       const state = game.create({ matchId: save.newId('m'), seats, ...options, seed: Math.floor(Math.random() * 2 ** 31) });
@@ -2120,7 +2248,7 @@ button { cursor: pointer; touch-action: manipulation; }
         const g = gains.get(seat.id);
         const extra = g ? [g.levelUp && `レベル${g.levelUp}になった！`, ...g.unlocked.map((a) => `実績「${a.name}」`)].filter(Boolean) : [];
         return h('li', { class: r.rank === 1 ? 'first' : '' },
-          h('span', { class: 'rank' }, `${r.rank}位`), avatar(seat.avatar),
+          h('span', { class: 'rank' }, `${r.rank}位`), avatar(seat),
           h('div', { class: 'who' }, h('strong', {}, seat.name), h('div', {}, games.get(state.gameId).resultText(r))),
           g && h('div', { class: 'gain' }, `経験値＋${g.xp}　コイン＋${g.coins}`, extra.map((x) => h('small', {}, x))));
       })),
@@ -2135,8 +2263,10 @@ button { cursor: pointer; touch-action: manipulation; }
     const input = h('input', { maxlength: 8, value: p?.name || '', autocomplete: 'off' });
     const faces = h('div', { class: 'faces', role: 'group', 'aria-label': 'アバター' });
     const names = { cat: 'ねこ', bear: 'くま', penguin: 'ペンギン', fox: 'きつね', rabbit: 'うさぎ', frog: 'かえる' };
-    const draw = () => faces.replaceChildren(...save.AVATARS.map((a) =>
-      h('button', { type: 'button', 'aria-label': names[a], 'aria-pressed': String(a === face), onclick: () => { face = a; draw(); } }, avatar(a))));
+    const owned = p ? shop.ITEMS.filter((x) => x.kind === 'avatar' && shop.owns(p, x.id)) : [];
+    owned.forEach((x) => (names[x.look] = x.name));
+    const draw = () => faces.replaceChildren(...save.AVATARS.concat(owned.map((x) => x.look)).map((a) =>
+      h('button', { type: 'button', 'aria-label': names[a], 'aria-pressed': String(a === face), onclick: () => { face = a; draw(); } }, avatar({ avatar: a, deco: p?.deco }))));
     draw();
     return ask({
       title: p ? '名前とアバターを変える' : 'プレイヤーを追加',
@@ -2162,9 +2292,10 @@ button { cursor: pointer; touch-action: manipulation; }
     const num = (label, v) => h('div', {}, h('dt', {}, label), h('dd', {}, String(v)));
     show(h('main', { class: 'page' },
       h('header', { class: 'bar' }, back('もどる', home), h('h1', {}, p.name)),
-      h('div', { class: 'panel person' }, avatar(p.avatar, 'lg'), personInfo(p),
+      h('div', { class: 'panel person ' + plate(p) }, avatar(p, 'lg'), personInfo(p),
         h('span', { class: 'muted' }, `次のレベルまで ${lv.need - lv.current}`)),
       h('div', { class: 'row' },
+        h('button', { class: 'btn main', onclick: () => openShop(id, undefined, () => detail(id)) }, 'おみせ'),
         h('button', { class: 'btn', onclick: async () => { const v = await profileForm(p); if (v) { store.edit(id, v); detail(id); } } }, '名前とアバターを変える'),
         h('button', { class: 'btn', onclick: () => pickTitle(p) }, '称号を変える'),
         h('button', { class: 'btn', onclick: () => exportPlayer(p) }, 'セーブデータを書き出す'),
@@ -2182,8 +2313,9 @@ button { cursor: pointer; touch-action: manipulation; }
             h('li', {}, h('span', {}, `${day(x.playedAt)}　${x.names.join('・')}`, h('small', { class: 'muted' }, games.get(x.gameId)?.name || 'ほかのゲーム')), h('b', {}, `${x.rank}位`)))) : h('p', { class: 'muted' }, 'まだ対戦していません')))));
   }
   async function pickTitle(p) {
-    const own = progress.ACHIEVEMENTS.filter((a) => p.achievements[a.id]);
-    if (!own.length) return toast('実績を達成すると称号がもらえます');
+    const own = progress.ACHIEVEMENTS.filter((a) => p.achievements[a.id])
+      .concat(shop.ITEMS.filter((x) => x.kind === 'title' && shop.owns(p, x.id)).map((x) => ({ title: x.look })));
+    if (!own.length) return toast('称号は、実績を達成するか、おみせで買うともらえます');
     const t = await ask({ title: '称号をえらぶ', buttons: own.map((a) => ({ label: a.title, value: a.title, class: a.title === p.title ? 'main' : '' })) });
     if (t) { store.edit(p.id, { title: t }); detail(p.id); }
   }
@@ -2191,6 +2323,62 @@ button { cursor: pointer; touch-action: manipulation; }
     const ok = await ask({ title: `${p.name}を削除しますか？`, body: h('p', {}, cloud.linked() ? 'ほかの端末からも消えます。スプレッドシートの行は残るので、「状態」の欄を空にすれば元に戻せます。' : '必要なら先にセーブデータを書き出してください。'),
       buttons: [{ label: 'やめる', value: false }, { label: '削除する', class: 'danger', value: true }] });
     if (ok) { store.remove(p.id); cloud.removed(p.id); home(); }
+  }
+
+  /* ---------- おみせ ---------- */
+  async function chooseShop() {
+    const list = store.players();
+    if (list.length === 1) return openShop(list[0].id);
+    const id = await ask({
+      title: 'だれのコインを使う？',
+      body: (done) => h('div', { class: 'people' }, list.map((p) => h('button', { class: 'person ' + plate(p), onclick: () => done(p.id) }, avatar(p), personInfo(p)))),
+      buttons: [{ label: 'やめる', value: null }],
+    });
+    if (id) openShop(id);
+  }
+  function openShop(id, kind = 'deco', leave = home) {
+    const p = store.player(id);
+    if (!p) return home();
+    const again = (k = kind) => openShop(id, k, leave);
+    const free = { deco: '', plate: '', skin: '', avatar: save.AVATARS[0] };
+    const picture = (x) => {
+      if (x.kind === 'deco') return avatar({ avatar: p.avatar, deco: x.look }, 'lg');
+      if (x.kind === 'avatar') return avatar({ avatar: x.look, deco: p.deco }, 'lg');
+      if (x.kind === 'skin') return games.get('colorCard').sample(x.look);
+      if (x.kind === 'plate') return h('div', { class: 'plate-sample plate-' + x.look }, h('b', {}, p.name));
+      return h('b', { class: 'title-sample' }, x.look);
+    };
+    async function buy(x) {
+      const ok = await ask({
+        title: `「${x.name}」を買いますか？`,
+        body: [h('div', { class: 'goods-pic' }, picture(x)), h('p', {}, `${x.price}コイン使います。のこりは${p.coins - x.price}コインです。`)],
+        buttons: [{ label: 'やめる', value: false }, { label: '買う', class: 'main', value: true }],
+      });
+      if (!ok) return;
+      try {
+        // 確認している間に、同期でコインが変わっていることがある
+        store.put(shop.buy(store.player(id), x.id));
+        toast(`「${x.name}」を手に入れた！`);
+      } catch (e) { toast(e.message); }
+      again();
+    }
+    const wear = (x, on) => { store.edit(id, { [x.kind]: on ? x.look : free[x.kind] ?? '' }); again(); };
+    const y = root.scrollY;
+    show(h('main', { class: 'page' },
+      h('header', { class: 'bar' }, back('もどる', leave), h('h1', {}, 'おみせ'), h('p', { class: 'purse' }, `${p.coins}コイン`)),
+      h('div', { class: 'panel person ' + plate(p) }, avatar(p, 'lg'), personInfo(p), games.get('colorCard').sample(p.skin)),
+      h('div', { class: 'seg' }, shop.KINDS.map((k) => h('button', { 'aria-pressed': String(k.id === kind), onclick: () => again(k.id) }, k.name))),
+      h('ul', { class: 'goods' }, shop.ITEMS.filter((x) => x.kind === kind).map((x) => {
+        const worn = p[x.kind] === x.look;
+        const lack = x.price - p.coins;
+        return h('li', { class: worn ? 'worn' : '' }, h('div', { class: 'goods-pic' }, picture(x)), x.kind !== 'title' && h('b', {}, x.name),
+          shop.owns(p, x.id)
+            ? h('button', { class: 'btn', onclick: () => wear(x, !worn) }, worn ? 'はずす' : 'つける')
+            : h('button', { class: 'btn main', disabled: lack > 0, 'aria-label': `${x.name}を${x.price}コインで買う`, onclick: () => buy(x) }, `${x.price}コイン`),
+          h('small', {}, shop.owns(p, x.id) ? (worn ? '使っています' : '持っています') : lack > 0 ? `あと${lack}コイン` : '買えます'));
+      })),
+      h('p', { class: 'muted' }, '対戦するとコインがたまります。品物は見た目だけで、強さは変わりません。')));
+    root.scrollTo(0, y);
   }
 
   /* ---------- セーブデータ ---------- */
@@ -2232,12 +2420,12 @@ button { cursor: pointer; touch-action: manipulation; }
     if (state === 'older') throw new Error(`${local.name}は、この端末のデータのほうが新しいので上書きしませんでした`);
     const line = (label, x) => h('p', {}, `${label}：${x.name}　レベル${progress.levelInfo(x.xp).level}・${progress.totals(x).plays}戦（${new Date(x.updatedAt).toLocaleString('ja-JP')}）`);
     const ok = await ask({
-      title: state === 'newer' ? '新しいデータに更新しますか？' : '別々に遊んだデータです',
+      title: state === 'newer' ? '新しいデータに更新しますか？' : '別々に遊んだデータを合わせますか？',
       body: [line('この端末', local), line('ファイル', p),
-        state === 'diverged' && h('p', {}, '入れかえると、この端末だけで遊んだ記録はなくなります。')],
-      buttons: [{ label: 'この端末のまま', value: false }, { label: 'ファイルに入れかえる', class: 'main', value: true }],
+        state === 'diverged' && h('p', {}, '両方の対戦と買った物を足し合わせます。')],
+      buttons: [{ label: 'この端末のまま', value: false }, { label: state === 'newer' ? '更新する' : '合わせる', class: 'main', value: true }],
     });
-    if (ok) store.replaceWithBackup(p);
+    if (ok) store.replaceWithBackup(save.merge(local, p));
   }
   async function dataMenu() {
     const a = await ask({
@@ -2314,7 +2502,7 @@ button { cursor: pointer; touch-action: manipulation; }
     const draw = () => box.replaceChildren(...list.map((p) => h('button', {
       class: 'person ' + (on.has(p.id) ? 'on' : ''), 'aria-pressed': String(on.has(p.id)),
       onclick: () => { if (!on.delete(p.id)) on.add(p.id); draw(); },
-    }, avatar(p.avatar), personInfo(p), h('span', { class: 'order' }, on.has(p.id) ? '✓' : ''))));
+    }, avatar(p), personInfo(p), h('span', { class: 'order' }, on.has(p.id) ? '✓' : ''))));
     draw();
     return ask({
       title: 'だれのきろくを入れる？',
