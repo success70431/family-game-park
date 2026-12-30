@@ -64,7 +64,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .panel { background: var(--paper); border-radius: var(--radius); padding: 18px; }
 
 /* ホーム */
-.heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; }
+.heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 .hero { background: var(--paper); border-radius: 26px; padding: 20px 26px 26px; overflow: hidden; }
 .hero h2 { font-size: 27px; }
 .hero p { margin: 4px 0 16px; }
@@ -109,6 +109,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .podium .who { flex: 1; min-width: 130px; }
 .podium .who strong { font-size: 22px; }
 .podium .gain { text-align: right; font-weight: 700; }
+.podium .won { display: inline-block; font-size: 21px; background: var(--paper); border-radius: 12px; padding: 4px 14px; }
 .podium .gain small { display: block; font-weight: 400; }
 
 /* プレイヤー・データ */
@@ -338,6 +339,43 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 </style>
 <style>
+/* 神経衰弱 */
+.mm-table { background-color: #e9b872; background-image: linear-gradient(rgb(255 255 255 / .2) 50%, transparent 50%); background-size: 100% 88px; }
+.mm-points { font-size: 21px; font-weight: 700; flex: none; font-variant-numeric: tabular-nums; }
+.mm-middle { display: grid; place-items: center; min-height: 0; overflow: hidden; }
+.mm-board { display: grid; gap: 10px; }
+.mm-card { position: relative; display: block; aspect-ratio: 1; padding: 0; border: 4px solid #fffdf7; border-radius: 16px; overflow: hidden; background: #fffdf7; box-shadow: 0 2px 5px rgb(20 40 50 / .35); }
+.mm-card svg { display: block; width: 100%; height: 100%; }
+.mm-card:disabled { cursor: default; }
+.mm-card.up { animation: mm-flip .2s ease-out; }
+.mm-card.just { border-color: var(--ink); }
+.mm-card.mixed { animation: mm-shake .5s; border-color: var(--red); }
+.mm-card.gone { background: rgb(255 255 255 / .3); border-color: transparent; box-shadow: none; display: grid; place-items: center; }
+.mm-card.gone .avatar { width: 46%; opacity: .75; }
+@keyframes mm-flip { from { transform: scaleX(.1); } }
+@keyframes mm-shake { 25% { transform: translateX(-7px) rotate(-5deg); } 75% { transform: translateX(7px) rotate(5deg); } }
+.mm-panel { background: var(--paper); border-radius: 26px 26px 0 0; padding: 14px 18px max(14px, env(safe-area-inset-bottom)); min-height: 122px; display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; }
+.mm-turn { flex: 1 1 170px; min-width: 0; }
+.mm-turn h2 { font-size: 22px; }
+.mm-news { font-size: 14px; color: var(--ink-soft); min-height: 1.55em; }
+.mm-skills { display: flex; gap: 8px; }
+.mm-skills .btn { padding: 6px 14px; line-height: 1.3; }
+.mm-skills small { display: block; font-size: 13px; font-weight: 400; }
+.mm-next { padding-inline: 24px; }
+.mm-rules { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; gap: 8px; font-size: 15px; }
+.mm-rules b { display: block; }
+.mm-art .mm-card { border-width: 3px; border-radius: 12px; }
+.mm-art { display: grid; grid-template-columns: repeat(4, 54px); gap: 8px; }
+@media (max-width: 640px) {
+  .mm-points { font-size: 17px; }
+  .mm-panel { padding: 10px; gap: 8px; }
+  .mm-turn { flex-basis: 100%; }
+  .mm-skills { flex: 1 1 100%; }
+  .mm-skills .btn { flex: 1; padding-inline: 4px; }
+  .mm-next { flex: 1; min-height: 54px; }
+}
+</style>
+<style>
 /* おみせの画面 */
 .purse { background: var(--yellow); border-radius: 14px; padding: 9px 18px; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .goods { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; }
@@ -444,23 +482,33 @@ button { cursor: pointer; touch-action: manipulation; }
     { id: 'streak-3', name: '3連勝', desc: '3回つづけて勝つ', title: '戦略家', test: (t) => t.best >= 3 },
     { id: 'wins-10', name: 'カードで10勝', desc: 'カードバトルで10回勝つ', title: 'カードマスター', test: (t, s) => (s.colorCard?.wins || 0) >= 10 },
     { id: 'sugoroku-5', name: 'すごろくで5勝', desc: 'すごろくで5回勝つ', title: 'サイコロ名人', test: (t, s) => (s.sugoroku?.wins || 0) >= 5 },
+    { id: 'memory-5', name: '神経衰弱で5勝', desc: '神経衰弱で5回勝つ', title: '記憶の達人', test: (t, s) => (s.memory?.wins || 0) >= 5 },
     { id: 'wins-50', name: '50勝達成', desc: '50回勝つ', title: 'ゲームパークの王者', test: (t) => t.wins >= 50 },
   ];
 
-  const REWARD = { play: { xp: 20, coins: 10 }, 1: { xp: 30, coins: 20 }, 2: { xp: 15, coins: 10 } };
+  const COINS_PER_PERSON = 20;
+  /**
+   * 1試合のごほうび。経験値は参加した全員に、コインは勝った人（1位）だけに出す。
+   * コインは人数が多いほど増え、同点の1位が何人かいれば分け合う。humans はコンピューターを除いた人数
+   */
+  function reward({ rank, humans, winners = 1 }) {
+    return {
+      xp: 20 + ({ 1: 30, 2: 15 }[rank] || 0),
+      coins: rank === 1 && humans >= 2 ? Math.floor((COINS_PER_PERSON * humans) / winners) : 0,
+    };
+  }
 
   /**
    * 対戦結果を1人分のデータに反映した新しいプレイヤーを返す（元データは変えない）。
    * 同じ matchId は二重に反映しない。
-   * result: { matchId, gameId, rank, playedAt, names: [順位順の名前] }
+   * result: { matchId, gameId, rank, playedAt, names: [順位順の名前], xp, coins }
+   * 同期で足し直すときも同じ結果になるよう、xp と coins は対戦したときの値をそのまま使う
    */
   function applyResult(player, result) {
     if (player.history.some((x) => x.matchId === result.matchId)) return { player, gained: null };
     const p = JSON.parse(JSON.stringify(player));
     const before = levelInfo(p.xp).level;
-    const bonus = REWARD[result.rank] || { xp: 0, coins: 0 };
-    const xp = REWARD.play.xp + bonus.xp;
-    let coins = REWARD.play.coins + bonus.coins;
+    const { xp, coins } = { ...reward({ rank: result.rank, humans: result.names.length }), ...(result.xp === undefined ? {} : { xp: result.xp, coins: result.coins }) };
 
     const s = (p.stats[result.gameId] = p.stats[result.gameId] || { plays: 0, wins: 0, streak: 0, bestStreak: 0 });
     s.plays++;
@@ -475,7 +523,6 @@ button { cursor: pointer; touch-action: manipulation; }
     unlocked.forEach((a) => (p.achievements[a.id] = result.playedAt));
     p.xp += xp;
     const level = levelInfo(p.xp).level;
-    coins += (level - before) * 20 + unlocked.length * 30;
     p.coins += coins;
     p.history.unshift({
       matchId: result.matchId, gameId: result.gameId, rank: result.rank,
@@ -487,7 +534,7 @@ button { cursor: pointer; touch-action: manipulation; }
     return { player: p, gained: { xp, coins, levelUp: level > before ? level : 0, unlocked } };
   }
 
-  FGP.progress = { HISTORY_MAX, ACHIEVEMENTS, levelInfo, totals, applyResult };
+  FGP.progress = { HISTORY_MAX, ACHIEVEMENTS, levelInfo, totals, reward, applyResult };
 })(globalThis);
 </script>
 <script>
@@ -863,7 +910,7 @@ button { cursor: pointer; touch-action: manipulation; }
     const pair = (id) => (p.stats[id] ? `${p.stats[id].wins}/${p.stats[id].plays}` : '');
     return {
       id: p.id, rev: link.revs[p.id] || 0, name: p.name, lv: progress.levelInfo(p.xp).level, coins: p.coins,
-      card: pair('colorCard'), sugoroku: pair('sugoroku'), data: JSON.stringify(save.toFile(p)),
+      card: pair('colorCard'), sugoroku: pair('sugoroku'), memory: pair('memory'), data: JSON.stringify(save.toFile(p)),
     };
   };
   function read(row) {
@@ -2098,6 +2145,341 @@ button { cursor: pointer; touch-action: manipulation; }
 })(globalThis);
 </script>
 <script>
+/* 神経衰弱のルール。画面に依存せず、状態はそのままJSONにできる。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const LUCKY = 'lucky';
+  const FACES = ['cat', 'bear', 'penguin', 'fox', 'rabbit', 'frog', 'panda', 'octopus', 'owl', 'lion', 'dragon',
+    'apple', 'rocket', 'boat', 'sun', 'ice', 'mushroom', 'car', 'balloon'];
+  const POINT = { pair: 2, lucky: 4, chain: 1 };
+  // どれも1人1回ずつ。使えるのは1回の番に1つまで
+  const SKILLS = {
+    peek: { name: 'のぞきみ', desc: '1枚だけめくって、また伏せる。そのあと、ふつうに2枚めくれる' },
+    mix: { name: 'ぐるぐる', desc: '伏せてあるカード4枚の場所を入れかえる' },
+    retry: { name: 'もう1回', desc: 'はずれたときに、もう一度2枚めくれる' },
+  };
+
+  /* 乱数の種を状態に持たせ、途中保存しても同じ続きになるようにする */
+  function rand(s) {
+    s.seed = (s.seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function shuffle(s, a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand(s) * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function create({ matchId, seats, pairs, seed }) {
+    if (seats.length < 2 || seats.length > 4) throw new Error('2〜4人で遊べます');
+    if (![8, 12, 18].includes(pairs)) throw new Error('枚数がちがいます');
+    const s = {
+      v: 1, gameId: 'memory', matchId, seats, seed: seed | 0,
+      cards: [], taken: [], // taken[i]: 取った人の席。まだなら null
+      players: seats.map(() => ({ points: 0, pairs: 0, skills: Object.keys(SKILLS) })),
+      memory: seats.map((x) => (x.kind === 'cpu' ? {} : null)), // CPUがおぼえているカード { 場所: 絵 }
+      turn: 0, phase: 'pick', open: [], chain: 0, used: false,
+      last: null, log: [], ranking: null,
+    };
+    const faces = shuffle(s, FACES.slice()).slice(0, pairs - 1).concat(LUCKY);
+    s.cards = shuffle(s, faces.concat(faces));
+    s.taken = s.cards.map(() => null);
+    s.turn = Math.floor(rand(s) * seats.length);
+    return s;
+  }
+
+  const nameOf = (s, seat = s.turn) => s.seats[seat].name;
+  const say = (s, text) => {
+    s.log.push(text);
+    if (s.log.length > 12) s.log.shift();
+  };
+  const hidden = (s) => s.cards.map((_, i) => i).filter((i) => s.taken[i] === null && !s.open.includes(i));
+
+  function reveal(s, i) {
+    s.memory.forEach((m, seat) => {
+      if (m && rand(s) < (s.seats[seat].level === 'easy' ? 0.35 : 0.75)) m[i] = s.cards[i];
+    });
+  }
+  const forget = (s, list) => s.memory.forEach((m) => { if (m) list.forEach((i) => delete m[i]); });
+
+  function advance(s) {
+    s.open = [];
+    s.chain = 0;
+    s.used = false;
+    s.phase = 'pick';
+    s.turn = (s.turn + 1) % s.seats.length;
+  }
+  function finish(s) {
+    const rows = s.players.map((p, seat) => ({ seat, points: p.points, pairs: p.pairs })).sort((a, b) => b.points - a.points);
+    rows.forEach((r, i) => { r.rank = i && rows[i - 1].points === r.points ? rows[i - 1].rank : i + 1; });
+    s.ranking = rows.map(({ seat, rank, points, pairs }) => ({ seat, rank, points, pairs }));
+    s.phase = 'over';
+  }
+
+  /** カードを1枚めくる */
+  function flip(s, i) {
+    if (!['pick', 'peek'].includes(s.phase) || !hidden(s).includes(i)) throw new Error('そのカードはめくれません');
+    s.last = null;
+    s.open.push(i);
+    reveal(s, i);
+    if (s.phase === 'peek') { s.phase = 'peeked'; return; }
+    if (s.open.length < 2) return;
+    const [a, b] = s.open;
+    if (s.cards[a] !== s.cards[b]) {
+      s.phase = 'miss';
+      return say(s, `${nameOf(s)}は、はずれ`);
+    }
+    const p = s.players[s.turn];
+    const lucky = s.cards[a] === LUCKY;
+    const bonus = s.chain > 0 ? POINT.chain : 0;
+    const got = (lucky ? POINT.lucky : POINT.pair) + bonus;
+    p.points += got;
+    p.pairs++;
+    s.chain++;
+    s.taken[a] = s.taken[b] = s.turn;
+    s.open = [];
+    s.last = { type: 'match', at: [a, b] };
+    forget(s, [a, b]);
+    say(s, `${nameOf(s)}が${lucky ? 'ラッキーカードを' : ''}そろえた！＋${got}点${bonus ? '（れんぞくボーナス）' : ''}`);
+    if (!hidden(s).length) finish(s);
+  }
+  /** はずれ・のぞきみのカードを伏せて進む */
+  function close(s) {
+    s.last = null;
+    if (s.phase === 'peeked') {
+      s.open = [];
+      s.phase = 'pick';
+    } else if (s.phase === 'miss') advance(s);
+    else throw new Error('いまはできません');
+  }
+
+  function canUse(s, id) {
+    if (!s.players[s.turn].skills.includes(id) || s.used) return false;
+    if (id === 'retry') return s.phase === 'miss';
+    return s.phase === 'pick' && !s.open.length && hidden(s).length >= 4;
+  }
+  function useSkill(s, id) {
+    if (!Object.hasOwn(SKILLS, id) || !canUse(s, id)) throw new Error('いまは使えません');
+    const p = s.players[s.turn];
+    p.skills = p.skills.filter((x) => x !== id);
+    s.used = true;
+    s.last = null;
+    say(s, `${nameOf(s)}が「${SKILLS[id].name}」を使った`);
+    if (id === 'peek') s.phase = 'peek';
+    if (id === 'retry') { s.open = []; s.phase = 'pick'; }
+    if (id === 'mix') {
+      const at = shuffle(s, hidden(s)).slice(0, 4);
+      // 1つずつずらすので、4枚とも必ず動く
+      const faces = at.map((i) => s.cards[i]);
+      at.forEach((i, k) => { s.cards[i] = faces[(k + 1) % 4]; });
+      forget(s, at);
+      s.last = { type: 'mix', at };
+    }
+  }
+
+  /** CPUの一手。おぼえているカードだけを使う */
+  function cpuMove(s) {
+    const mem = s.memory[s.turn];
+    const free = hidden(s);
+    const known = free.filter((i) => mem[i]);
+    const mate = (i, face) => known.find((j) => j !== i && mem[j] === face);
+    const first = known.find((i) => mate(i, mem[i]) !== undefined);
+    if (s.phase === 'miss') {
+      return s.seats[s.turn].level !== 'easy' && canUse(s, 'retry') && first !== undefined ? { type: 'skill', id: 'retry' } : { type: 'close' };
+    }
+    const pick = (list) => list[Math.floor(rand(s) * list.length)];
+    const fresh = free.filter((i) => !mem[i]);
+    if (!s.open.length) return { type: 'flip', i: first ?? pick(fresh.length ? fresh : free) };
+    return { type: 'flip', i: mate(s.open[0], s.cards[s.open[0]]) ?? pick(fresh.length ? fresh : free) };
+  }
+
+  FGP.memory = { FACES, LUCKY, POINT, SKILLS, create, hidden, flip, close, canUse, useSkill, cpuMove };
+})(globalThis);
+</script>
+<script>
+/* 神経衰弱の画面。全員で同じカードを見ながら遊ぶ。 */
+(function (root) {
+  const FGP = root.FGP;
+  const M = FGP.memory;
+  const { h, avatar, plate, faceSvg, ask } = FGP.ui;
+  const INK = '#22304a';
+  const FLIP_WAIT = 1000;
+  const SHOW_WAIT = 1900; // コンピューターがはずれたカードを見せておく時間
+  const GAP = 10;
+
+  // 動物はアバターの絵を使う。ほかは [名前, 背景, 絵]
+  const ANIMAL = { cat: 'ねこ', bear: 'くま', penguin: 'ペンギン', fox: 'きつね', rabbit: 'うさぎ', frog: 'かえる', panda: 'パンダ', octopus: 'たこ', owl: 'ふくろう', lion: 'ライオン', dragon: 'ドラゴン' };
+  const THING = {
+    apple: ['りんご', '#dff0c9', '<path d="M50 34C36 22 16 32 18 56c2 20 16 32 24 32 4 0 5-2 8-2s4 2 8 2c8 0 22-12 24-32 2-24-18-34-32-22Z" fill="#d93f38"/><path d="M50 34q0-14 8-20" stroke="#7a4a2a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M56 24q12-12 24-4-10 12-24 4Z" fill="#3f9a4e"/><path d="M29 50q2-10 10-11" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>'],
+    rocket: ['ロケット', '#2f3d73', '<circle cx="18" cy="24" r="3" fill="#ffe27a"/><circle cx="84" cy="34" r="3" fill="#ffe27a"/><circle cx="80" cy="80" r="3" fill="#ffe27a"/><path d="M34 56 18 74l16 2ZM66 56l16 18-16 2Z" fill="#dc4437"/><path d="M50 8C32 24 30 50 35 76h30c5-26 3-52-15-68Z" fill="#fffdf7"/><path d="M50 8c-7 6-11 13-13 20h26C61 21 57 14 50 8Z" fill="#dc4437"/><circle cx="50" cy="44" r="9" fill="#5aa5e6" stroke="#22304a" stroke-width="3"/><path d="M39 78q11 30 22 0Z" fill="#f3b61f"/>'],
+    boat: ['ヨット', '#cdeaf8', '<path d="M0 78q12-8 25 0t25 0 25 0 25 0v22H0Z" fill="#3f8fd0"/><path d="M16 64h68L72 82H28Z" fill="#a85b2c"/><path d="M48 10v50H18Z" fill="#dc4437"/><path d="M54 18v42h26Z" fill="#fffdf7"/><path d="M51 8v56" stroke="#22304a" stroke-width="4"/>'],
+    sun: ['たいよう', '#bfe3f8', `<g stroke="#f08a1d" stroke-width="7" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M50 8v8" transform="rotate(${a} 50 50)"/>`).join('')}</g><circle cx="50" cy="50" r="26" fill="#f9c22e"/><circle cx="41" cy="47" r="3.6" fill="${INK}"/><circle cx="59" cy="47" r="3.6" fill="${INK}"/><path d="M41 57q9 8 18 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`],
+    ice: ['アイス', '#fbdde6', '<path d="M30 48h40L50 94Z" fill="#d9964a"/><path d="M38 50l20 24M62 50 42 74" stroke="#a86a28" stroke-width="3"/><circle cx="37" cy="40" r="17" fill="#f58fb0"/><circle cx="63" cy="40" r="17" fill="#8fd6b8"/><circle cx="50" cy="24" r="17" fill="#fff6dc"/>'],
+    mushroom: ['きのこ', '#e8dcc0', '<path d="M38 54h24l4 32q-16 8-32 0Z" fill="#fff6e2"/><path d="M10 56C12 26 30 14 50 14s38 12 40 42q-40 12-80 0Z" fill="#c9372c"/><g fill="#fff"><circle cx="50" cy="28" r="7"/><circle cx="28" cy="42" r="7"/><circle cx="72" cy="42" r="7"/></g>'],
+    car: ['くるま', '#d9e6b8', '<path d="M22 50 32 28h32l14 22Z" fill="#cfe9f7" stroke="#1d5f9e" stroke-width="5" stroke-linejoin="round"/><path d="M49 28v22" stroke="#1d5f9e" stroke-width="5"/><rect x="8" y="48" width="84" height="26" rx="10" fill="#2171bd"/><circle cx="29" cy="75" r="11" fill="#22304a"/><circle cx="71" cy="75" r="11" fill="#22304a"/><circle cx="29" cy="75" r="4" fill="#fff"/><circle cx="71" cy="75" r="4" fill="#fff"/><circle cx="86" cy="58" r="4" fill="#ffe27a"/>'],
+    balloon: ['ふうせん', '#fff0b8', '<path d="M50 70q-8 12 2 26" stroke="#22304a" stroke-width="3" fill="none"/><path d="M50 8c-18 0-28 14-28 30 0 18 16 32 28 32s28-14 28-32C78 22 68 8 50 8Z" fill="#8a5cc0"/><path d="M44 76l6-8 6 8Z" fill="#8a5cc0"/><path d="M34 34q2-12 12-14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>'],
+    lucky: ['ラッキーカード', '#f3b61f', `<path d="M50 6 63 36 95 39 71 60 78 92 50 75 22 92 29 60 5 39 37 36Z" fill="#fffdf7" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><text x="50" y="66" text-anchor="middle" font-size="30" font-weight="700" fill="${INK}">4</text>`],
+  };
+  const nameOf = (face) => ANIMAL[face] || THING[face][0];
+  const picture = (face) => `<svg viewBox="0 0 100 100">${ANIMAL[face] ? faceSvg(face) : `<rect width="100" height="100" fill="${THING[face][1]}"/>${THING[face][2]}`}</svg>`;
+  const BACK = '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#22304a"/><g fill="none" stroke="#7f92c2" stroke-width="4"><rect x="13" y="13" width="74" height="74" rx="14"/></g><g fill="#f3b61f"><circle cx="50" cy="35" r="8"/><circle cx="50" cy="65" r="8"/><circle cx="35" cy="50" r="8"/><circle cx="65" cy="50" r="8"/></g></svg>';
+
+  function showRules() {
+    return ask({
+      title: '遊びかた',
+      body: [
+        h('p', {}, '順番にカードを2枚めくります。同じ絵なら自分のもので、つづけてもう一度めくれます。ちがう絵なら伏せて、次の人の番です。全部なくなったとき、点の多い人の勝ち！'),
+        h('ul', { class: 'mm-rules' },
+          h('li', {}, h('b', {}, '1組'), `${M.POINT.pair}点`),
+          h('li', {}, h('b', {}, 'れんぞくボーナス'), `つづけてそろえると、1組ごとに＋${M.POINT.chain}点`),
+          h('li', {}, h('b', {}, 'ラッキーカード'), `星のカードは${M.POINT.lucky}点`)),
+        h('p', {}, h('b', {}, '特別な力'), '（1人1回ずつ。1回の番に1つまで）'),
+        h('ul', { class: 'mm-rules' }, Object.values(M.SKILLS).map((x) => h('li', {}, h('b', {}, x.name), x.desc))),
+      ],
+      buttons: [{ label: 'とじる', class: 'main', value: true }],
+    });
+  }
+
+  function mount(el, ctx) {
+    const s = ctx.state;
+    let timer = null;
+    let dead = false;
+    const seatsEl = h('div', { class: 'seats' });
+    const boardEl = h('div', { class: 'mm-board' });
+    const panel = h('section', { class: 'mm-panel', 'aria-label': 'いまの番' });
+    el.replaceChildren(h('main', { class: 'table mm-table' }, seatsEl, h('div', { class: 'mm-middle' }, boardEl), panel));
+    const looks = []; // いまの見た目。変わったカードだけ描き直す
+    const cards = s.cards.map((_, i) => h('button', { class: 'mm-card', onclick: () => act(() => M.flip(s, i)) }));
+    boardEl.append(...cards);
+
+    const myTurn = () => s.phase !== 'over' && s.seats[s.turn].kind === 'human';
+    function act(fn) {
+      fn();
+      ctx.save(s);
+      render();
+    }
+
+    function drawCards() {
+      const canFlip = myTurn() && (s.phase === 'pick' || s.phase === 'peek');
+      cards.forEach((el2, i) => {
+        const just = s.last?.type === 'match' && s.last.at.includes(i);
+        const up = s.open.includes(i) || just;
+        const state = up ? 'up' : s.taken[i] !== null ? 'gone' : 'down';
+        const look = state + (state === 'up' ? s.cards[i] : '');
+        if (looks[i] !== look) {
+          el2.innerHTML = state === 'up' ? picture(s.cards[i]) : state === 'down' ? BACK : '';
+          if (state === 'gone') el2.append(avatar(s.seats[s.taken[i]]));
+          looks[i] = look;
+        }
+        const mixed = s.last?.type === 'mix' && s.last.at.includes(i);
+        el2.className = `mm-card ${state} ${just ? 'just' : ''} ${mixed ? 'mixed' : ''}`;
+        el2.disabled = !canFlip || state !== 'down';
+        el2.setAttribute('aria-label', `${i + 1}番：` + (state === 'up' ? nameOf(s.cards[i]) : state === 'down' ? 'ふせてあるカード' : `${s.seats[s.taken[i]].name}が取った`));
+      });
+    }
+
+    function drawSeats() {
+      seatsEl.replaceChildren(...s.seats.map((x, i) => {
+        const now = i === s.turn && s.phase !== 'over';
+        return h('div', { class: `seat ${plate(x)} ${now ? 'now' : ''}`, 'aria-current': now ? 'true' : null }, avatar(x, 'sm'),
+          h('div', { class: 'who' }, h('b', {}, x.name), h('small', {}, `${s.players[i].pairs}組`)),
+          h('span', { class: 'mm-points' }, `${s.players[i].points}点`));
+      }), h('button', { class: 'btn quit', onclick: menu }, 'メニュー'));
+    }
+
+    function drawPanel() {
+      const me = s.seats[s.turn];
+      if (s.phase === 'over') {
+        const win = s.ranking.filter((r) => r.rank === 1).map((r) => s.seats[r.seat].name).join('と');
+        return panel.replaceChildren(h('h2', {}, `${win}の勝ち！`), h('button', { class: 'btn main big', onclick: () => ctx.finish(s) }, '結果を見る'));
+      }
+      const tip = s.phase === 'miss' ? 'はずれ。場所をおぼえておこう'
+        : s.phase === 'peek' ? 'のぞくカードを1枚えらんでね'
+          : s.phase === 'peeked' ? 'おぼえたら伏せてね'
+            : s.open.length ? 'もう1枚めくってね'
+              : s.chain ? 'つづけてめくれるよ！' : 'カードを2枚めくってね';
+      const news = s.log[s.log.length - 1];
+      const head = h('div', { class: 'mm-turn' }, h('h2', {}, `${me.name}の番`),
+        h('p', {}, me.kind === 'cpu' && s.phase !== 'miss' ? '考えています…' : tip),
+        h('p', { class: 'mm-news', 'aria-live': 'polite' }, news || ''));
+      if (me.kind === 'cpu') return panel.replaceChildren(head);
+      const mine = s.players[s.turn].skills;
+      const skills = h('div', { class: 'mm-skills', role: 'group', 'aria-label': '特別な力' }, Object.entries(M.SKILLS).map(([id, x]) =>
+        h('button', { class: 'btn', title: x.desc, disabled: !M.canUse(s, id), onclick: () => act(() => M.useSkill(s, id)) },
+          x.name, h('small', {}, mine.includes(id) ? (id === 'retry' ? 'はずれたとき' : 'めくる前') : 'つかった'))));
+      const next = s.phase === 'miss' || s.phase === 'peeked';
+      panel.replaceChildren(head, skills, h('button', {
+        class: 'btn main big mm-next', disabled: !next, onclick: () => act(() => M.close(s)),
+      }, s.phase === 'peeked' ? '伏せる' : '次の人へ'));
+    }
+
+    /** 画面に合わせて、カードがいちばん大きくなる並べかたにする */
+    function layout() {
+      const box = boardEl.parentElement;
+      const W = box.clientWidth - 28, H = box.clientHeight - 16, n = s.cards.length;
+      if (W <= 0 || H <= 0) return;
+      let best = { size: 0, cols: 4 };
+      for (let cols = 3; cols <= n; cols++) {
+        if (n % cols) continue;
+        const rows = n / cols;
+        const size = Math.floor(Math.min((W - GAP * (cols - 1)) / cols, (H - GAP * (rows - 1)) / rows, 170));
+        if (size > best.size) best = { size, cols };
+      }
+      boardEl.style.gridTemplateColumns = `repeat(${best.cols}, ${best.size}px)`;
+    }
+
+    function render() {
+      if (dead) return;
+      clearTimeout(timer);
+      drawCards();
+      drawSeats();
+      drawPanel();
+      layout();
+      if (s.phase !== 'over' && !myTurn()) {
+        timer = setTimeout(() => act(() => {
+          const m = M.cpuMove(s);
+          if (m.type === 'flip') M.flip(s, m.i);
+          else if (m.type === 'skill') M.useSkill(s, m.id);
+          else M.close(s);
+        }), s.phase === 'miss' ? SHOW_WAIT : FLIP_WAIT);
+      }
+    }
+
+    async function menu() {
+      const a = await ask({
+        title: 'メニュー', body: h('p', {}, 'ホームに戻っても、この対戦はつづきから遊べます。'),
+        buttons: [{ label: 'ホームへ', value: 'quit' }, { label: '遊びかた', value: 'rules' }, { label: 'ゲームにもどる', class: 'main', value: 'back' }],
+      });
+      if (dead) return;
+      if (a === 'rules') showRules();
+      if (a === 'quit') {
+        if (s.phase === 'over') ctx.finish(s);
+        else ctx.quit();
+      }
+    }
+
+    const watch = new ResizeObserver(() => { if (!dead) layout(); });
+    render();
+    watch.observe(boardEl.parentElement);
+    return () => { dead = true; clearTimeout(timer); watch.disconnect(); };
+  }
+
+  FGP.games.register({
+    ...FGP.games.get('memory'), minSeats: 2, maxSeats: 4,
+    create: M.create, mount, showRules,
+    options: [{ key: 'pairs', label: 'カードの枚数', value: 12, choices: [[8, '16枚'], [12, '24枚'], [18, '36枚']] }],
+    resultText: (r) => `${r.points}点・${r.pairs}組`,
+    /** ホーム画面用の絵 */
+    art: () => h('div', { class: 'mm-art', 'aria-hidden': 'true' },
+      ['rocket', null, 'lucky', null, 'ice', null, 'rocket', null].map((f) => h('span', { class: 'mm-card', svg: f ? picture(f) : BACK }))),
+  });
+})(globalThis);
+</script>
+<script>
 /* 共通の画面（ホーム・対戦準備・結果・プレイヤー）と画面の切りかえ */
 (function (root) {
   const FGP = root.FGP;
@@ -2193,7 +2575,7 @@ button { cursor: pointer; touch-action: manipulation; }
           h('div', { class: 'panel' }, h('h3', {}, 'コンピューターの強さ'), seg(setup, 'level', [['easy', 'やさしい'], ['normal', 'ふつう']], () => !setup.cpu)),
           game.options.map((o) => h('div', { class: 'panel' }, h('h3', {}, o.label), seg(options, o.key, o.choices)))),
         h('div', { class: 'startbar' },
-          h('p', {}, ready ? `${total}人で対戦` : n ? 'あと1人えらぶか、コンピューターを入れてね' : '遊ぶ人をえらんでね'),
+          h('p', {}, ready ? (n >= 2 ? `${total}人で対戦！ 勝った人に${progress.reward({ rank: 1, humans: n }).coins}コイン` : '1人なので「れんしゅう」です。コインと記録はつきません') : n ? 'あと1人えらぶか、コンピューターを入れてね' : '遊ぶ人をえらんでね'),
           h('button', { class: 'btn main big', disabled: !ready, onclick: start }, 'スタート'))));
     };
     async function start() {
@@ -2231,16 +2613,20 @@ button { cursor: pointer; touch-action: manipulation; }
     const names = state.ranking.map((r) => state.seats[r.seat].name);
     const playedAt = new Date().toISOString();
     gains.clear();
+    const humans = state.seats.filter((x) => x.kind === 'human').length;
+    if (humans < 2) return store.saveMatch(null); // 1人のときは「れんしゅう」
+    const winners = state.ranking.filter((r) => r.rank === 1).length;
     for (const r of state.ranking) {
       const p = store.player(state.seats[r.seat].id);
       if (!p) continue;
-      const out = progress.applyResult(p, { matchId: state.matchId, gameId: state.gameId, rank: r.rank, playedAt, names });
+      const out = progress.applyResult(p, { matchId: state.matchId, gameId: state.gameId, rank: r.rank, playedAt, names, ...progress.reward({ rank: r.rank, humans, winners }) });
       if (out.gained) store.put(out.player);
       gains.set(p.id, out.gained);
     }
     store.saveMatch(null);
   }
   function result(state) {
+    const winners = state.ranking.map((r) => state.seats[r.seat].id).filter((id) => gains.get(id)?.coins && store.player(id));
     show(h('main', { class: 'page' },
       h('header', { class: 'bar' }, h('h1', {}, '対戦の結果')),
       h('ol', { class: 'podium' }, state.ranking.map((r) => {
@@ -2250,10 +2636,12 @@ button { cursor: pointer; touch-action: manipulation; }
         return h('li', { class: r.rank === 1 ? 'first' : '' },
           h('span', { class: 'rank' }, `${r.rank}位`), avatar(seat),
           h('div', { class: 'who' }, h('strong', {}, seat.name), h('div', {}, games.get(state.gameId).resultText(r))),
-          g && h('div', { class: 'gain' }, `経験値＋${g.xp}　コイン＋${g.coins}`, extra.map((x) => h('small', {}, x))));
+          g && h('div', { class: 'gain' }, g.coins ? h('span', { class: 'won' }, `${g.coins}コイン`) : null, h('small', {}, `経験値＋${g.xp}`), extra.map((x) => h('small', {}, x))));
       })),
+      !gains.size && h('p', {}, '「れんしゅう」なので、コインと記録はつきません。2人以上で対戦して勝つと、コインがもらえます。'),
       h('div', { class: 'row' },
-        h('button', { class: 'btn main big', onclick: () => prepare(state.gameId) }, 'もう一回遊ぶ'),
+        winners.map((id) => h('button', { class: 'btn main big', onclick: () => openShop(id, undefined, () => result(state)) }, `${store.player(id).name}のコインで買い物`)),
+        h('button', { class: 'btn big ' + (winners.length ? '' : 'main'), onclick: () => prepare(state.gameId) }, 'もう一回遊ぶ'),
         h('button', { class: 'btn big', onclick: home }, 'ホームへ'))));
   }
 
@@ -2377,7 +2765,7 @@ button { cursor: pointer; touch-action: manipulation; }
             : h('button', { class: 'btn main', disabled: lack > 0, 'aria-label': `${x.name}を${x.price}コインで買う`, onclick: () => buy(x) }, `${x.price}コイン`),
           h('small', {}, shop.owns(p, x.id) ? (worn ? '使っています' : '持っています') : lack > 0 ? `あと${lack}コイン` : '買えます'));
       })),
-      h('p', { class: 'muted' }, '対戦するとコインがたまります。品物は見た目だけで、強さは変わりません。')));
+      h('p', { class: 'muted' }, '2人以上の対戦で勝つと、コインがもらえます。品物は見た目だけで、強さは変わりません。')));
     root.scrollTo(0, y);
   }
 
