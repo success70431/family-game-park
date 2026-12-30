@@ -143,6 +143,15 @@ button { cursor: pointer; touch-action: manipulation; }
   .hero { padding: 16px 18px 20px; }
   .hero h2 { font-size: 24px; }
 }
+
+/* スプレッドシートへの保存 */
+.cloud { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; border-top: 2px solid var(--line); padding-top: 12px; }
+.cloud p { flex: 1 1 260px; }
+.cloud-error { min-height: 1.6em; margin-bottom: 10px; font-weight: 700; }
+.cloud-hint { margin: 6px 0 12px; font-size: 15px; color: var(--ink-soft); }
+.dialog .people { grid-template-columns: 1fr; }
+.dialog .person { border-color: var(--line); }
+.dialog .person.on { border-color: var(--ink); }
 </style>
 <style>
 /* カード：色ごとに形も変え、色の見分けがつきにくくても遊べるようにする */
@@ -462,7 +471,7 @@ button { cursor: pointer; touch-action: manipulation; }
     return {
       id: id || newId('p'), name, avatar, xp: 0, coins: 0, title: '',
       achievements: {}, stats: {}, history: [], unlocked: [],
-      revision: 1, createdAt: at, updatedAt: at,
+      revision: 1, createdAt: at, updatedAt: at, profileAt: at,
     };
   }
 
@@ -509,6 +518,8 @@ button { cursor: pointer; touch-action: manipulation; }
       achievements, stats, history,
       unlocked: Array.isArray(raw.unlocked) ? raw.unlocked.filter(isKey).slice(0, 200) : [],
       revision: raw.revision, createdAt: raw.createdAt, updatedAt: raw.updatedAt,
+      // 名前・アバター・称号を最後に変えた日時（ない場合もある）
+      profileAt: isDate(raw.profileAt) ? raw.profileAt : raw.createdAt,
     };
   }
 
@@ -535,18 +546,18 @@ button { cursor: pointer; touch-action: manipulation; }
   }
 
   /** other にない対戦が mine にあるか（古くて履歴から押し出された分は数えない） */
-  function hasExtra(mine, other) {
+  function extras(mine, other) {
     const ids = new Set(other.history.map((x) => x.matchId));
     const full = other.history.length >= FGP.progress.HISTORY_MAX;
     const oldest = full ? Date.parse(other.history[other.history.length - 1].playedAt) : -Infinity;
-    return mine.history.some((x) => !ids.has(x.matchId) && Date.parse(x.playedAt) > oldest);
+    return mine.history.filter((x) => !ids.has(x.matchId) && Date.parse(x.playedAt) > oldest);
   }
 
   /** 端末内 local に対して incoming が: new / same / newer / older / diverged */
   function compare(local, incoming) {
     if (!local) return 'new';
-    const l = hasExtra(local, incoming);
-    const i = hasExtra(incoming, local);
+    const l = extras(local, incoming).length > 0;
+    const i = extras(incoming, local).length > 0;
     if (l && i) return 'diverged';
     if (l) return 'older';
     if (i) return 'newer';
@@ -554,7 +565,30 @@ button { cursor: pointer; touch-action: manipulation; }
     return incoming.updatedAt === local.updatedAt ? 'same' : 'diverged';
   }
 
-  FGP.save = { FORMAT, VERSION, AVATARS, newId, createPlayer, cleanPlayer, toFile, parseFile, fileName, compare };
+  const later = (a, b) => (Date.parse(a) > Date.parse(b) ? a : b);
+  /**
+   * 同じ人の2つのデータを合わせる。別々に遊んでいたら、local だけの対戦を remote に足す。
+   * 名前・アバター・称号は、あとから変えたほうを使う
+   */
+  function merge(local, remote) {
+    const state = compare(remote, local);
+    const both = state === 'diverged' && extras(local, remote).length > 0;
+    let base = state === 'newer' || (state === 'diverged' && !both && later(local.updatedAt, remote.updatedAt) === local.updatedAt) ? local : remote;
+    const start = base;
+    if (both) {
+      for (const x of extras(local, remote).reverse()) base = FGP.progress.applyResult(base, x).player;
+      base.history.sort((a, b) => Date.parse(b.playedAt) - Date.parse(a.playedAt));
+    }
+    const face = Date.parse(local.profileAt) > Date.parse(remote.profileAt) ? local : remote;
+    const { name, avatar, title, profileAt } = face;
+    if (base === start && ['name', 'avatar', 'title', 'profileAt'].every((k) => base[k] === face[k])) return base;
+    return {
+      ...base, name, avatar, title, profileAt,
+      revision: Math.max(local.revision, remote.revision) + 1, updatedAt: later(local.updatedAt, remote.updatedAt),
+    };
+  }
+
+  FGP.save = { FORMAT, VERSION, AVATARS, newId, createPlayer, cleanPlayer, toFile, parseFile, fileName, compare, merge };
 })(globalThis);
 </script>
 <script>
@@ -619,10 +653,12 @@ button { cursor: pointer; touch-action: manipulation; }
     return data.players.map((p) =>
       FGP.save.parseFile(JSON.stringify({ format: FGP.save.FORMAT, schemaVersion: data.schemaVersion, player: p })));
   }
-  const commit = () => write(KEY, pack(players));
+  const commit = () => { write(KEY, pack(players)); FGP.store.onChange(); };
   const backup = () => { if (players.length) write(BACKUP, pack(players)); };
 
   FGP.store = {
+    /** 育成データが変わるたびに呼ばれる */
+    onChange() {},
     /** 戻り値: 'ok' | 'demo'（初回） | 'broken'（読めないので退避してデモで開始） */
     init() {
       let raw = null;
@@ -656,10 +692,15 @@ button { cursor: pointer; touch-action: manipulation; }
     /** プロフィールの変更。版数を進めて保存する */
     edit(id, changes) {
       const p = this.player(id);
-      this.put({ ...p, ...changes, revision: p.revision + 1, updatedAt: new Date().toISOString() });
+      if (!p) return;
+      const at = new Date().toISOString();
+      this.put({ ...p, ...changes, revision: p.revision + 1, updatedAt: at, profileAt: at });
     },
     replaceWithBackup(player) { backup(); this.put(player); },
     remove(id) { backup(); players = players.filter((p) => p.id !== id); commit(); },
+    /** バックアップを取らずに外す（ほかの端末で削除されたとき） */
+    drop(id) { players = players.filter((p) => p.id !== id); commit(); },
+    replaceAll(list) { backup(); players = list; commit(); },
     resetToDemo() { backup(); players = FGP.demo.players(); commit(); },
     hasBackup: () => !!read(BACKUP),
     restoreBackup() {
@@ -671,6 +712,193 @@ button { cursor: pointer; touch-action: manipulation; }
     match: () => read(MATCH),
     saveMatch: (m) => write(MATCH, m),
   };
+})(globalThis);
+</script>
+<script>
+/* きろくの保存先（Apps Script のウェブアプリ）。空なら、端末の中だけに保存する */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  FGP.cloudUrl = 'https://script.google.com/macros/s/AKfycbzTrAP_Y5dgkVf0VqnJVfabmTqMV8j84d0OaAuHBi6kYoSI3_koQ2qh7-m8TrYcdLhpDw/exec';
+})(globalThis);
+</script>
+<script>
+/* スプレッドシートとの同期。端末内の保存（store.js）が元で、つながったときに送り合う。
+   通信できなくても遊べ、次につながったときに、両方で遊んだ分を足し合わせる。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const { store, save, progress } = FGP;
+  const KEY = 'fgp.cloud.v1';
+  const blank = (code) => ({ code, revs: {}, synced: {}, deleted: [] });
+  let link = null; // { code, revs: {ID: シートの版}, synced: {ID: 送ったときの印}, deleted: [ID] }
+  let status = 'off'; // off / busy / ok / net / code / wait / full / old
+  let running = null;
+  let timer = null;
+  let last = 0;
+
+  const keep = () => {
+    try {
+      if (link) localStorage.setItem(KEY, JSON.stringify(link));
+      else localStorage.removeItem(KEY);
+    } catch { /* 保存できない端末では、開いている間だけつながる */ }
+  };
+  const stamp = (p) => p.revision + '|' + p.updatedAt;
+  const dirty = () => store.players().filter((p) => link.synced[p.id] !== stamp(p));
+  const setStatus = (s, changed) => { status = s; FGP.cloud.onStatus(s, !!changed); };
+
+  async function call(q) {
+    let res;
+    try {
+      // Googleのアカウントを使わずに送る（子どものアカウントの制限を受けないように）
+      const r = await fetch(FGP.cloudUrl, { method: 'POST', body: JSON.stringify(q), credentials: 'omit', signal: AbortSignal.timeout?.(30000) });
+      res = JSON.parse(await r.text());
+    } catch { throw new Error('net'); }
+    if (res.error) throw new Error(['code', 'wait'].includes(res.error) ? res.error : 'net');
+    return res;
+  }
+
+  const pack = (p) => {
+    const pair = (id) => (p.stats[id] ? `${p.stats[id].wins}/${p.stats[id].plays}` : '');
+    return {
+      id: p.id, rev: link.revs[p.id] || 0, name: p.name, lv: progress.levelInfo(p.xp).level, coins: p.coins,
+      card: pair('colorCard'), sugoroku: pair('sugoroku'), data: JSON.stringify(save.toFile(p)),
+    };
+  };
+  function read(row) {
+    try { return save.parseFile(row.data); } catch { return null; }
+  }
+  function forget(id) {
+    delete link.revs[id];
+    delete link.synced[id];
+  }
+
+  async function round() {
+    const mine = link;
+    const sent = dirty();
+    const marks = Object.fromEntries(sent.map((p) => [p.id, stamp(p)]));
+    const del = link.deleted.slice();
+    const have = Object.fromEntries(store.players().map((p) => [p.id, link.revs[p.id] || 0]));
+    const res = await call({ op: 'sync', code: link.code, have, put: sent.map(pack), del });
+    if (link !== mine) return null; // 待っている間に接続をやめた
+    let changed = false;
+    let unreadable = false;
+    link.deleted = link.deleted.filter((id) => !del.includes(id));
+    for (const [id, rev] of Object.entries(res.saved)) {
+      link.revs[id] = rev;
+      link.synced[id] = marks[id];
+    }
+    for (const row of res.ps) {
+      if (link.deleted.includes(row.id)) continue;
+      if (row.gone) {
+        store.drop(row.id);
+        forget(row.id);
+        changed = true;
+        continue;
+      }
+      const theirs = read(row);
+      // 読めないデータ（新しい版など）には、上書きしないで止まる
+      if (!theirs || theirs.id !== row.id) { unreadable = true; continue; }
+      const local = store.player(row.id);
+      const merged = local && link.synced[row.id] !== stamp(local) ? save.merge(local, theirs) : theirs;
+      store.put(merged);
+      link.revs[row.id] = row.rev;
+      link.synced[row.id] = stamp(theirs);
+      changed = true;
+    }
+    keep();
+    return { changed, unreadable, full: res.full.length > 0 };
+  }
+
+  async function sync() {
+    if (!link || !FGP.cloudUrl) return;
+    if (running) return running;
+    clearTimeout(timer);
+    running = (async () => {
+      let changed = false;
+      try {
+        setStatus('busy');
+        for (let i = 0; i < 4; i++) {
+          const r = await round();
+          if (!r) return;
+          changed = changed || r.changed;
+          if (r.unreadable) return setStatus('old', changed);
+          if (r.full) return setStatus('full', changed);
+          if (!dirty().length && !link.deleted.length) break;
+        }
+        last = Date.now();
+        if (!dirty().length) clearTimeout(timer);
+        setStatus('ok', changed);
+      } catch (e) {
+        if (link) setStatus(['code', 'wait'].includes(e.message) ? e.message : 'net', changed);
+        if (!['code', 'wait', 'net'].includes(e.message)) console.error(e);
+      } finally { running = null; }
+    })();
+    return running;
+  }
+  function schedule(ms = 800) {
+    if (!link) return;
+    clearTimeout(timer);
+    timer = setTimeout(sync, ms);
+  }
+
+  FGP.cloud = {
+    onStatus() {},
+    init() {
+      try { link = JSON.parse(localStorage.getItem(KEY)); } catch { link = null; }
+      if (!link || typeof link.code !== 'string' || !link.revs || !link.synced || !Array.isArray(link.deleted)) link = null;
+      if (link) status = 'busy';
+    },
+    available: () => !!FGP.cloudUrl,
+    linked: () => !!link,
+    status: () => status,
+    sync, schedule,
+    /** 画面を開いたとき用。送るものがなく、さっき確かめたばかりなら何もしない */
+    refresh() { if (link && (dirty().length || link.deleted.length || Date.now() - last > 20000)) schedule(50); },
+    /** あいことばを確かめ、シートにいる人を返す */
+    async peek(code) {
+      const res = await call({ op: 'sync', code, have: {}, put: [], del: [] });
+      const people = res.ps.map(read);
+      if (people.includes(null)) throw new Error('old');
+      return people;
+    },
+    /**
+     * つなぐ。keepIds はシートに入れるこの端末の人。それ以外はこの端末から外す（バックアップに残る）。
+     * 同じ名前の人がシートにいれば同じ人とみなす。デモのIDは端末どうしで重なるので付けかえる
+     */
+    async connect(code, people, keepIds) {
+      const renamed = {};
+      const next = [];
+      for (const p of store.players()) {
+        const known = people.find((x) => x.id === p.id && !p.id.startsWith('demo-'));
+        if (!known && !keepIds.includes(p.id)) continue;
+        const twin = known || people.find((x) => x.name === p.name);
+        const id = twin ? twin.id : p.id.startsWith('demo-') ? save.newId('p') : p.id;
+        if (next.some((x) => x.id === id)) continue;
+        renamed[p.id] = id;
+        next.push({ ...p, id });
+      }
+      store.replaceAll(next);
+      const m = store.match();
+      if (m) {
+        m.seats.forEach((x) => { if (Object.hasOwn(renamed, x.id)) x.id = renamed[x.id]; });
+        store.saveMatch(m);
+      }
+      link = blank(code);
+      keep();
+      await sync();
+    },
+    setCode(code) { link.code = code; keep(); return sync(); },
+    disconnect() { link = null; keep(); clearTimeout(timer); setStatus('off'); },
+    /** 端末から消した人を、シートでも削除あつかいにする */
+    removed(id) {
+      if (!link) return;
+      forget(id);
+      link.deleted.push(id);
+      keep();
+      schedule();
+    },
+  };
+  root.addEventListener?.('online', () => schedule(500));
+  root.document?.addEventListener('visibilitychange', () => { if (!document.hidden) FGP.cloud.refresh(); });
 })(globalThis);
 </script>
 <script>
@@ -1747,15 +1975,17 @@ button { cursor: pointer; touch-action: manipulation; }
 (function (root) {
   const FGP = root.FGP;
   const { h, avatar, ask, toast } = FGP.ui;
-  const { store, save, progress, games } = FGP;
+  const { store, save, progress, games, cloud } = FGP;
   const app = document.getElementById('app');
   const MAX_PLAYERS = 12;
   let cleanup = null;
   let setup = null;
+  let atHome = false;
 
   function show(...nodes) {
     if (cleanup) cleanup();
     cleanup = null;
+    atHome = false;
     app.replaceChildren(...nodes);
     root.scrollTo(0, 0);
   }
@@ -1792,10 +2022,15 @@ button { cursor: pointer; touch-action: manipulation; }
         h('div', { class: 'row' },
           store.players().length < MAX_PLAYERS && h('button', { class: 'btn', onclick: addPlayer }, 'プレイヤーを追加'),
           h('button', { class: 'btn', onclick: importFile }, 'セーブデータを読み込む'),
-          h('button', { class: 'btn', onclick: dataMenu }, 'データの管理'))),
+          h('button', { class: 'btn', onclick: dataMenu }, 'データの管理')),
+        cloud.available() && h('div', { class: 'cloud' },
+          h('p', { class: 'cloud-label', role: 'status' }, cloudText()),
+          h('button', { class: 'btn', onclick: cloudMenu }, cloud.linked() ? '保存の設定' : 'スプレッドシートにつなぐ'))),
       h('section', { class: 'section' }, h('h2', {}, 'これから増えるゲーム'),
         h('ul', { class: 'soon' }, games.all().filter((x) => !x.mount).map((x) =>
           h('li', {}, h('b', {}, x.name), h('span', { class: 'muted' }, '開発中')))))));
+    atHome = true;
+    cloud.refresh();
   }
 
   /* ---------- 対戦準備 ---------- */
@@ -1922,6 +2157,7 @@ button { cursor: pointer; touch-action: manipulation; }
 
   function detail(id) {
     const p = store.player(id);
+    if (!p) return home();
     const lv = progress.levelInfo(p.xp);
     const num = (label, v) => h('div', {}, h('dt', {}, label), h('dd', {}, String(v)));
     show(h('main', { class: 'page' },
@@ -1952,9 +2188,9 @@ button { cursor: pointer; touch-action: manipulation; }
     if (t) { store.edit(p.id, { title: t }); detail(p.id); }
   }
   async function removePlayer(p) {
-    const ok = await ask({ title: `${p.name}を削除しますか？`, body: h('p', {}, '必要なら先にセーブデータを書き出してください。'),
+    const ok = await ask({ title: `${p.name}を削除しますか？`, body: h('p', {}, cloud.linked() ? 'ほかの端末からも消えます。スプレッドシートの行は残るので、「状態」の欄を空にすれば元に戻せます。' : '必要なら先にセーブデータを書き出してください。'),
       buttons: [{ label: 'やめる', value: false }, { label: '削除する', class: 'danger', value: true }] });
-    if (ok) { store.remove(p.id); home(); }
+    if (ok) { store.remove(p.id); cloud.removed(p.id); home(); }
   }
 
   /* ---------- セーブデータ ---------- */
@@ -2006,11 +2242,12 @@ button { cursor: pointer; touch-action: manipulation; }
   async function dataMenu() {
     const a = await ask({
       title: 'データの管理',
-      body: h('p', {}, 'データはこの端末のブラウザの中だけに保存されます。入れかえや削除の直前の状態は、1回分だけバックアップされます。'),
+      body: h('p', {}, cloud.linked() ? 'きろくはこの端末と、家族のスプレッドシートの両方に保存されます。' : 'データはこの端末のブラウザの中だけに保存されます。入れかえや削除の直前の状態は、1回分だけバックアップされます。'),
       buttons: [
         { label: 'とじる', value: null },
-        ...(store.hasBackup() ? [{ label: 'バックアップに戻す', value: 'restore' }] : []),
-        { label: 'デモデータに戻す', class: 'danger', value: 'demo' }],
+        // つないでいる間に戻すと、ほかの端末の人まで混ざるので出さない
+        ...(!cloud.linked() && store.hasBackup() ? [{ label: 'バックアップに戻す', value: 'restore' }] : []),
+        ...(cloud.linked() ? [] : [{ label: 'デモデータに戻す', class: 'danger', value: 'demo' }])],
     });
     if (!a) return;
     const ok = await ask({
@@ -2027,9 +2264,99 @@ button { cursor: pointer; touch-action: manipulation; }
     home();
   }
 
+  /* ---------- スプレッドシート ---------- */
+  function cloudText() {
+    return {
+      off: 'きろくは、この端末の中だけに保存されています。',
+      busy: 'スプレッドシートと合わせています…',
+      ok: 'スプレッドシートに保存ずみ',
+      net: 'いま通信できません。きろくは端末に残っていて、次につながったときに送ります。',
+      code: 'あいことばが変わりました。「保存の設定」から入れ直してください。',
+      wait: 'あいことばのまちがいが続いたので、10分ほど待ってからためしてください。',
+      full: `スプレッドシートに入れられるのは${MAX_PLAYERS}人までです。使わない人を削除してください。`,
+      old: 'ゲームが古くて、きろくを読めません。ページを開き直してください。',
+    }[cloud.status()];
+  }
+  const CODE_ERROR = {
+    code: 'あいことばがちがいます', wait: 'まちがいが続いたので、10分待ってからためしてね',
+    net: '保存先につながりませんでした。少し待ってからためしてね', old: 'ゲームが古いので、ページを開き直してください',
+  };
+  /** あいことばを入れてもらい、test が通るまで聞く。やめたら null */
+  function askCode(test) {
+    const input = h('input', { inputmode: 'numeric', autocomplete: 'off', maxlength: 20 });
+    const note = h('p', { class: 'cloud-error', role: 'alert' });
+    return ask({
+      title: '家族のあいことばは？',
+      body: (done) => h('form', { onsubmit: async (e) => {
+        e.preventDefault();
+        const code = input.value.normalize('NFKC').trim();
+        const go = e.target.querySelector('button');
+        if (!code || go.disabled) return;
+        go.disabled = true;
+        note.textContent = 'たしかめています…';
+        try { done({ code, people: await test(code) }); } catch (x) {
+          note.textContent = CODE_ERROR[x.message] || CODE_ERROR.net;
+          go.disabled = false;
+        }
+      } }, h('label', { class: 'field' }, 'スプレッドシートの「設定」に書いてある数字', input), note,
+      h('button', { class: 'btn main' }, 'つなぐ')),
+      buttons: [{ label: 'やめる', value: null }],
+    });
+  }
+  /** この端末のプレイヤーのうち、シートに入れる人をえらぶ */
+  function askWho(people) {
+    const demo = Object.fromEntries(FGP.demo.players().map((p) => [p.id, p.name]));
+    const list = store.players().filter((p) => p.id.startsWith('demo-') || !people.some((x) => x.id === p.id));
+    if (!list.length) return [];
+    // 名前を変えていないデモの人は、はじめは外しておく
+    const on = new Set(list.filter((p) => demo[p.id] !== p.name).map((p) => p.id));
+    const box = h('div', { class: 'people' });
+    const draw = () => box.replaceChildren(...list.map((p) => h('button', {
+      class: 'person ' + (on.has(p.id) ? 'on' : ''), 'aria-pressed': String(on.has(p.id)),
+      onclick: () => { if (!on.delete(p.id)) on.add(p.id); draw(); },
+    }, avatar(p.avatar), personInfo(p), h('span', { class: 'order' }, on.has(p.id) ? '✓' : ''))));
+    draw();
+    return ask({
+      title: 'だれのきろくを入れる？',
+      body: [h('p', {}, people.length ? `スプレッドシートには、${people.map((x) => x.name).join('・')}がいます。同じ名前の人は、1人に合わせます。` : 'えらんだ人を、スプレッドシートに保存します。'),
+        h('p', { class: 'cloud-hint' }, 'えらばなかった人は、この端末のゲームから外れます。'), box],
+      buttons: [{ label: 'やめる', value: null }, { label: '決定', class: 'main', get: () => [...on] }],
+    });
+  }
+  async function cloudMenu() {
+    if (!cloud.linked()) {
+      const got = await askCode((code) => cloud.peek(code));
+      if (!got) return;
+      const keep = await askWho(got.people);
+      if (!keep) return;
+      setup = null;
+      await cloud.connect(got.code, got.people, keep);
+      return home();
+    }
+    const a = await ask({
+      title: '保存の設定', body: h('p', {}, cloudText()),
+      buttons: [{ label: '接続をやめる', class: 'danger', value: 'stop' }, { label: 'あいことばを入れ直す', value: 'code' }, { label: 'いますぐ合わせる', class: 'main', value: 'sync' }],
+    });
+    if (a === 'sync') await cloud.sync();
+    if (a === 'code') {
+      const got = await askCode((code) => cloud.peek(code));
+      if (got) await cloud.setCode(got.code);
+    }
+    if (a === 'stop') { cloud.disconnect(); home(); toast('接続をやめました。きろくは、この端末に残っています'); }
+  }
+  store.onChange = () => cloud.schedule();
+  cloud.onStatus = (s, changed) => {
+    if (changed && atHome) return home();
+    const label = document.querySelector('.cloud-label');
+    if (label) label.textContent = cloudText();
+  };
+
+  cloud.init();
   const status = store.init();
+  // 端末のデータだけが消えたときは、デモではなくシートから読み直す
+  if (cloud.linked() && status !== 'ok') store.players().forEach((p) => store.drop(p.id));
   home();
-  if (status === 'broken') toast('保存データを読めなかったため、デモデータで始めました');
+  if (status === 'broken' && !cloud.linked()) toast('保存データを読めなかったため、デモデータで始めました');
   else if (!store.isPersistent()) toast('この端末ではデータを保存できません（プライベートモードなど）');
 })(globalThis);
 </script>
