@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dff0e6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲームパーク">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>ファミリーゲームパーク</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --ink: #22304a;
+  --ink-soft: #55627a;
+  --paper: #fffdf7;
+  --lawn: #dff0e6;
+  --line: #c6dccf;
+  --red: #dc4437;
+  --blue: #2171bd;
+  --green: #2c8f55;
+  --yellow: #f3b61f;
+  --radius: 18px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; color: var(--ink); background: var(--lawn);
+  font-family: "Hiragino Maru Gothic ProN", "ヒラギノ丸ゴ ProN W4", "Zen Maru Gothic", "BIZ UDPGothic", Meiryo, sans-serif;
+  font-size: 17px; line-height: 1.55;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.3; text-wrap: balance; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+.btn {
+  min-height: 52px; padding: 10px 22px; border: 2px solid var(--ink); border-radius: 14px;
+  background: var(--paper); font-weight: 700; white-space: nowrap;
+}
+.btn:active { transform: translateY(2px); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.main { background: var(--ink); color: #fff; }
+.btn.big { min-height: 64px; padding: 12px 36px; font-size: 21px; }
+.btn.danger { color: #b02a1f; border-color: #b02a1f; }
+
+.avatar { display: inline-block; width: 56px; aspect-ratio: 1; border-radius: 30%; overflow: hidden; flex: none; }
+.avatar svg { display: block; width: 100%; height: 100%; }
+.avatar.lg { width: 84px; }
+.avatar.sm { width: 44px; }
+
+.page {
+  max-width: 1080px; margin: 0 auto; display: grid; gap: 26px;
+  padding: max(22px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+}
+.bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.bar h1 { font-size: 27px; flex: 1; }
+.section { display: grid; gap: 12px; }
+.section > h2 { font-size: 19px; }
+.muted { color: var(--ink-soft); }
+.panel { background: var(--paper); border-radius: var(--radius); padding: 18px; }
+
+/* ホーム */
+.heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; }
+.hero { background: var(--paper); border-radius: 26px; padding: 20px 26px 26px; overflow: hidden; }
+.hero h2 { font-size: 27px; }
+.hero p { margin: 4px 0 16px; }
+.hero .art { height: 164px; display: grid; place-items: center; margin-bottom: 12px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.people { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.person {
+  display: flex; gap: 14px; align-items: center; text-align: left; width: 100%;
+  background: var(--paper); border: 3px solid transparent; border-radius: var(--radius); padding: 14px;
+}
+.person .who { flex: 1; min-width: 0; }
+.person strong { font-size: 20px; }
+.person small { display: block; font-size: 14px; color: var(--ink-soft); }
+.meter { height: 9px; border-radius: 9px; background: #dbe5df; overflow: hidden; margin-top: 6px; }
+.meter i { display: block; height: 100%; background: var(--green); }
+.soon { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.soon li { border: 2px dashed #9fbdac; border-radius: var(--radius); padding: 12px 14px; font-size: 15px; }
+.soon b { display: block; font-size: 16px; }
+
+/* 対戦準備 */
+.person.on { border-color: var(--ink); }
+.order {
+  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  border: 2px solid #a9b9b0; font-weight: 700;
+}
+.on .order { background: var(--ink); border-color: var(--ink); color: #fff; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+.options h3 { font-size: 16px; margin-bottom: 10px; }
+.seg { display: flex; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; }
+.seg button { flex: 1; min-height: 50px; border: 0; background: none; font-weight: 700; }
+.seg button + button { border-left: 2px solid var(--ink); }
+.seg button[aria-pressed=true] { background: var(--ink); color: #fff; }
+.seg button:disabled { opacity: .35; }
+.seg button:focus-visible { outline-offset: -6px; outline-color: var(--yellow); }
+.startbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+/* 結果 */
+.podium { display: grid; gap: 12px; list-style: none; padding: 0; margin: 0; }
+.podium li { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--paper); border-radius: var(--radius); padding: 14px 18px; }
+.podium li.first { background: var(--yellow); padding-block: 22px; }
+.podium .rank { font-size: 24px; font-weight: 700; width: 2.4em; }
+.podium .who { flex: 1; min-width: 130px; }
+.podium .who strong { font-size: 22px; }
+.podium .gain { text-align: right; font-weight: 700; }
+.podium .gain small { display: block; font-weight: 400; }
+
+/* プレイヤー・データ */
+.detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.detail h2 { font-size: 18px; margin-bottom: 8px; }
+.numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; text-align: center; }
+.numbers dt { font-size: 13px; color: var(--ink-soft); }
+.numbers dd { margin: 0; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.list li:first-child { border-top: 0; }
+.list li > :last-child { flex: none; }
+.list small { display: block; font-size: 13px; }
+.stats .numbers + h2 { margin-top: 20px; }
+.list .off { color: var(--ink-soft); }
+.field { display: grid; gap: 6px; margin-bottom: 14px; font-weight: 700; }
+.field input { min-height: 52px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 19px; width: 100%; }
+.faces { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.faces button { border: 4px solid transparent; border-radius: 24px; padding: 2px; background: none; }
+.faces button[aria-pressed=true] { border-color: var(--ink); }
+.faces .avatar { width: 100%; display: block; }
+
+.dialog { border: 0; border-radius: 24px; padding: 26px; width: min(520px, calc(100vw - 32px)); background: var(--paper); color: var(--ink); }
+.dialog::backdrop { background: rgb(20 32 52 / .55); }
+.dialog h2 { font-size: 23px; margin-bottom: 12px; }
+.dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.toast {
+  position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9;
+  background: var(--ink); color: #fff; padding: 13px 22px; border-radius: 14px; max-width: calc(100vw - 32px); width: max-content;
+}
+@media (max-width: 640px) {
+  .hero { padding: 16px 18px 20px; }
+  .hero h2 { font-size: 24px; }
+}
+</style>
+<style>
+/* カード：色ごとに形も変え、色の見分けがつきにくくても遊べるようにする */
+.card {
+  --cw: 96px; --face: #fff; --mark: #fff;
+  position: relative; display: block; flex: none; width: var(--cw); aspect-ratio: 5 / 7; padding: 0;
+  border: calc(var(--cw) * .05) solid #fffdf7; border-radius: calc(var(--cw) * .13);
+  background: var(--face); color: var(--ink); box-shadow: 0 2px 5px rgb(20 40 50 / .35);
+  font-weight: 700; user-select: none; -webkit-user-select: none;
+}
+.card.red { --face: var(--red); }
+.card.blue { --face: var(--blue); }
+.card.green { --face: var(--green); }
+.card.yellow { --face: var(--yellow); }
+.card.wild { --face: var(--ink); }
+.card.back { --face: var(--ink); }
+.card svg { position: absolute; left: 6%; top: 15%; width: 88%; }
+.card .motif { fill: var(--mark); }
+.card .num { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--cw) * .44); line-height: 1; }
+.card .num.wide { font-size: calc(var(--cw) * .34); letter-spacing: -.04em; }
+.card .word { position: absolute; left: 0; right: 0; bottom: 3%; font-size: calc(var(--cw) * .125); line-height: 1.1; color: #fff; text-align: center; white-space: nowrap; }
+.card.yellow .word { color: var(--ink); }
+
+.table {
+  height: 100dvh; min-height: 520px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  /* ピクニックシート */
+  background-color: #7fc4b4;
+  background-image: linear-gradient(90deg, rgb(255 255 255 / .22) 50%, transparent 50%), linear-gradient(rgb(255 255 255 / .22) 50%, transparent 50%);
+  background-size: 72px 72px;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+.seats { display: flex; gap: 10px; padding: 12px; align-items: stretch; }
+.seat { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: var(--paper); border: 4px solid transparent; border-radius: 18px; padding: 7px 10px; }
+.seat.now { border-color: var(--ink); }
+.seat .who { min-width: 0; flex: 1; line-height: 1.25; }
+.seat .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat .who small { font-size: 13px; color: var(--ink-soft); }
+.seat .left { display: grid; place-items: center; width: 40px; aspect-ratio: 5/7; border-radius: 7px; background: var(--ink); color: #fff; font-size: 20px; font-weight: 700; flex: none; font-variant-numeric: tabular-nums; }
+.seat.one .left { background: var(--red); }
+.arrow { align-self: center; font-size: 20px; font-weight: 700; flex: none; }
+.quit { align-self: center; min-height: 48px; padding: 6px 14px; }
+
+.middle { display: grid; align-content: center; justify-items: center; gap: 14px; padding: 4px 16px; min-height: 0; }
+.piles { display: flex; align-items: center; gap: clamp(18px, 4vw, 44px); }
+.piles .card { --cw: clamp(84px, min(15vw, 17vh), 150px); }
+.pile { display: grid; justify-items: center; gap: 6px; font-weight: 700; font-size: 15px; }
+.pile .card.landed { animation: land .28s ease-out; }
+@keyframes land { from { transform: translateY(46px) scale(1.12) rotate(5deg); opacity: .2; } }
+.nowcolor { display: grid; justify-items: center; gap: 4px; font-weight: 700; background: var(--paper); border-radius: 18px; padding: 10px 16px 8px; }
+.swatch { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; }
+.swatch svg { width: 44px; fill: #fff; display: block; }
+.red > .swatch, .swatch.red { background: var(--red); }
+.swatch.blue { background: var(--blue); }
+.swatch.green { background: var(--green); }
+.swatch.yellow { background: var(--yellow); }
+.news { background: var(--paper); border-radius: 14px; padding: 9px 18px; text-align: center; max-width: 720px; min-height: 68px; display: grid; align-content: center; }
+.news p { font-size: 15px; color: var(--ink-soft); }
+.news p:last-child { font-size: 18px; font-weight: 700; color: var(--ink); }
+
+.handarea { background: var(--paper); border-radius: 26px 26px 0 0; padding: 14px 18px max(16px, env(safe-area-inset-bottom)); min-height: 262px; display: grid; align-content: center; gap: 12px; }
+.handhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; flex-wrap: wrap; }
+.handhead b { font-size: 19px; }
+.handhead .row { flex-wrap: nowrap; }
+.hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 6px 8px; max-height: 43dvh; overflow-y: auto; }
+.hand .card { --cw: 104px; transition: transform .12s; }
+.hand.many .card { --cw: 78px; }
+.hand.lots .card { --cw: 62px; }
+.hand.many, .hand.lots { gap: 8px; }
+.hand .card.no { opacity: .42; box-shadow: none; cursor: default; }
+.hand .card.pick { transform: translateY(-10px); outline: 5px solid var(--ink); }
+.cover { display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap; text-align: left; }
+.cover h2 { font-size: 27px; }
+.colors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.colors button { display: flex; align-items: center; gap: 14px; min-height: 88px; padding: 8px 16px; border: 2px solid var(--ink); border-radius: 18px; background: #fff; font-size: 20px; font-weight: 700; }
+.rules { padding-left: 0; list-style: none; margin: 12px 0 0; display: grid; gap: 7px; }
+.rules li { display: flex; gap: 14px; align-items: center; font-size: 15px; }
+.rules .card { --cw: 44px; }
+.dialog-body { max-height: 70dvh; overflow-y: auto; }
+
+@media (max-width: 640px) {
+  .seats { flex-wrap: wrap; gap: 6px; padding: 8px; }
+  .seat { flex: 1 1 28%; padding: 5px 7px; gap: 6px; }
+  .seat .avatar { display: none; }
+  .seat .left { width: 32px; font-size: 17px; }
+  .arrow { display: none; }
+  .hand { gap: 7px; }
+  .hand .card { --cw: 72px; }
+  .hand.many .card { --cw: 60px; }
+  .hand.lots .card { --cw: 50px; }
+  .handarea { padding-inline: 10px; }
+}
+@media (max-height: 700px) {
+  .hand .card { --cw: 84px; }
+  .hand.many .card { --cw: 62px; }
+  .handarea { min-height: 200px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ホーム画面の絵 */
+.fan { display: flex; padding-left: 30px; }
+.fan .card { --cw: 88px; margin-left: -30px; }
+.fan .card:nth-child(1) { transform: rotate(-13deg) translateY(9px); }
+.fan .card:nth-child(2) { transform: rotate(-4deg); }
+.fan .card:nth-child(3) { transform: rotate(5deg); }
+.fan .card:nth-child(4) { transform: rotate(14deg) translateY(11px); }
+</style>
+<style>
+/* すごろくバトル。ほかのゲームに影響しないよう、名前はすべて sg- で始める */
+.sg-table {
+  height: 100dvh; min-height: 520px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  --road: #f6e7c1; background: #8fcf9a;
+}
+.sg-table.night { --road: #6573b8; background: #2b3568 radial-gradient(#f7e6a4 1.6px, transparent 2.2px) 0 0 / 74px 62px; }
+.sg-seats { display: flex; gap: 10px; padding: 10px 12px 6px; }
+.sg-seat { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: var(--paper); border: 4px solid transparent; border-radius: 18px; padding: 6px 10px; }
+.sg-seat.now { border-color: var(--ink); }
+.sg-seat .avatar { border-radius: 50%; box-shadow: 0 0 0 4px var(--ring); }
+.sg-seat .who { flex: 1; min-width: 0; line-height: 1.25; }
+.sg-seat .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-seat small { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+.sg-seat .have { display: grid; justify-items: end; gap: 2px; }
+.sg-seat .medals { display: flex; align-items: center; gap: 5px; font-size: 21px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.sg-seat .items { display: flex; gap: 4px; min-height: 24px; }
+.sg-item { display: inline-block; width: 24px; height: 24px; flex: none; }
+.sg-item svg { display: block; width: 100%; height: 100%; }
+.sg-quit { align-self: center; min-height: 48px; padding: 6px 14px; }
+
+.sg-boardarea { min-height: 0; min-width: 0; padding: 2px 10px; overflow: hidden; }
+.sg-board { width: 100%; height: 100%; }
+.sg-board > svg { display: block; width: 100%; height: 100%; }
+.sg-board text { font-size: 16px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.sg-road, .sg-path { fill: none; stroke: var(--road); stroke-width: 44; stroke-linejoin: round; stroke-linecap: round; }
+.sg-path { stroke-width: 22; stroke-dasharray: 1 32; stroke: #f3b61f; }
+.sg-secret { opacity: 0; transition: opacity .6s; }
+.sg-secret.on { opacity: 1; }
+.sg-pawn { transition: transform .2s ease-in-out; filter: drop-shadow(0 3px 2px rgb(20 40 50 / .4)); }
+
+.sg-panel { background: var(--paper); border-radius: 26px 26px 0 0; padding: 14px 20px max(16px, env(safe-area-inset-bottom)); min-height: 124px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 22px; }
+.sg-turn { display: flex; align-items: center; gap: 14px; }
+.sg-turn h2 { font-size: 24px; }
+.sg-dice { display: flex; gap: 8px; }
+.sg-die { display: block; width: 58px; height: 58px; }
+.sg-die svg { display: block; width: 100%; height: 100%; }
+.sg-die.rolling { transform: rotate(9deg); }
+.sg-die.rolling:nth-child(even) { transform: rotate(-9deg); }
+.sg-news { min-height: 78px; display: grid; align-content: center; line-height: 1.45; }
+.sg-news p { font-size: 15px; color: var(--ink-soft); }
+.sg-news p:last-child { font-size: 17px; font-weight: 700; color: var(--ink); }
+.sg-actions { display: flex; gap: 10px; min-height: 64px; }
+.sg-actions .btn.big { padding-inline: 24px; }
+
+.sg-choices { display: grid; gap: 10px; }
+.sg-choices button, .sg-numbers button { border: 2px solid var(--ink); border-radius: 16px; background: #fff; }
+.sg-choices button { display: flex; align-items: center; gap: 14px; text-align: left; min-height: 68px; padding: 8px 14px; }
+.sg-choices button:disabled { opacity: .45; }
+.sg-choices .sg-item { width: 44px; height: 44px; }
+.sg-choices small { display: block; font-size: 14px; }
+.sg-numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sg-numbers button { min-height: 88px; display: grid; place-items: center; }
+.sg-rules { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 9px; }
+.sg-rules li { display: flex; gap: 12px; align-items: center; font-size: 15px; }
+.sg-rules .sg-item { width: 34px; height: 34px; }
+.sg-art { width: min(100%, 370px); }
+.sg-art svg { display: block; width: 100%; height: 100%; }
+
+@media (max-width: 860px) {
+  .sg-panel { grid-template-columns: 1fr auto; }
+  .sg-news { grid-column: 1 / -1; grid-row: 1; }
+}
+@media (max-width: 640px) {
+  .sg-seats { flex-wrap: wrap; gap: 6px; padding: 8px; }
+  .sg-seat { flex: 1 1 28%; padding: 5px 7px; border-color: var(--ring); border-width: 3px; }
+  .sg-seat.now { border-color: var(--ink); }
+  .sg-seat .avatar { display: none; }
+  .sg-seat .items .sg-item { width: 16px; height: 16px; }
+  .sg-seat .items { min-height: 16px; }
+  .sg-seat .medals { font-size: 17px; }
+  .sg-panel { padding-inline: 14px; }
+  .sg-turn h2 { font-size: 19px; }
+  .sg-die { width: 46px; height: 46px; }
+  .sg-actions { grid-column: 1 / -1; justify-content: flex-end; min-height: 56px; }
+  .sg-actions .btn.big { min-height: 54px; font-size: 17px; padding-inline: 16px; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>このゲームで遊ぶには JavaScript を有効にしてください。</noscript>
+<script>
+/* 収録ゲームの登録所。新しいゲームは FGP.games.register(...) を呼ぶだけで
+   ホーム画面に並ぶ。mount がないものは「開発中」と表示される。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const list = [];
+  FGP.games = {
+    /** def: { id, name, blurb, minSeats, maxSeats, create, mount(el, ctx), showRules, art,
+               options: [{ key, label, value（最初の値）, choices: [[値, 表示名]] }],
+               resultText(順位の1行) } — くわしくは README.md */
+    register(def) {
+      const i = list.findIndex((g) => g.id === def.id);
+      if (i >= 0) list[i] = def;
+      else list.push(def);
+    },
+    all: () => list.slice(),
+    get: (id) => list.find((g) => g.id === id),
+  };
+  [
+    ['colorCard', 'カラーカードバトル', '色か数字をあわせて、手札を先になくそう'],
+    ['sugoroku', 'すごろくバトル', 'サイコロとアイテムでゴールをめざす'],
+    ['memory', '神経衰弱', '同じ絵柄をみつけて集める'],
+    ['territory', '陣取りゲーム', 'マスを取りあって広さをきそう'],
+    ['numbers', '数字パズル対決', '数字を組みあわせてコンボをねらう'],
+    ['quiz', 'クイズバトル', '3択クイズで得点をきそう'],
+  ].forEach(([id, name, blurb]) => FGP.games.register({ id, name, blurb }));
+})(globalThis);
+</script>
+<script>
+/* 共通の成長要素（経験値・レベル・コイン・実績）。画面にも保存先にも依存しない。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const HISTORY_MAX = 30;
+
+  /** 次のレベルまでに必要な経験値 */
+  const need = (level) => 60 + 40 * (level - 1);
+
+  function levelInfo(xp) {
+    let level = 1;
+    let rest = xp;
+    while (rest >= need(level)) {
+      rest -= need(level);
+      level++;
+    }
+    return { level, current: rest, need: need(level) };
+  }
+
+  const totals = (p) =>
+    Object.values(p.stats).reduce(
+      (a, s) => ({
+        plays: a.plays + s.plays,
+        wins: a.wins + s.wins,
+        best: Math.max(a.best, s.bestStreak),
+      }),
+      { plays: 0, wins: 0, best: 0 }
+    );
+
+  const ACHIEVEMENTS = [
+    { id: 'first-play', name: 'はじめの一歩', desc: '1回あそぶ', title: '初心者', test: (t) => t.plays >= 1 },
+    { id: 'first-win', name: '初勝利', desc: '1回勝つ', title: 'かけだしの星', test: (t) => t.wins >= 1 },
+    { id: 'plays-10', name: '常連さん', desc: '10回あそぶ', title: 'パークの常連', test: (t) => t.plays >= 10 },
+    { id: 'streak-3', name: '3連勝', desc: '3回つづけて勝つ', title: '戦略家', test: (t) => t.best >= 3 },
+    { id: 'wins-10', name: 'カードで10勝', desc: 'カードバトルで10回勝つ', title: 'カードマスター', test: (t, s) => (s.colorCard?.wins || 0) >= 10 },
+    { id: 'sugoroku-5', name: 'すごろくで5勝', desc: 'すごろくで5回勝つ', title: 'サイコロ名人', test: (t, s) => (s.sugoroku?.wins || 0) >= 5 },
+    { id: 'wins-50', name: '50勝達成', desc: '50回勝つ', title: 'ゲームパークの王者', test: (t) => t.wins >= 50 },
+  ];
+
+  const REWARD = { play: { xp: 20, coins: 10 }, 1: { xp: 30, coins: 20 }, 2: { xp: 15, coins: 10 } };
+
+  /**
+   * 対戦結果を1人分のデータに反映した新しいプレイヤーを返す（元データは変えない）。
+   * 同じ matchId は二重に反映しない。
+   * result: { matchId, gameId, rank, playedAt, names: [順位順の名前] }
+   */
+  function applyResult(player, result) {
+    if (player.history.some((x) => x.matchId === result.matchId)) return { player, gained: null };
+    const p = JSON.parse(JSON.stringify(player));
+    const before = levelInfo(p.xp).level;
+    const bonus = REWARD[result.rank] || { xp: 0, coins: 0 };
+    const xp = REWARD.play.xp + bonus.xp;
+    let coins = REWARD.play.coins + bonus.coins;
+
+    const s = (p.stats[result.gameId] = p.stats[result.gameId] || { plays: 0, wins: 0, streak: 0, bestStreak: 0 });
+    s.plays++;
+    if (result.rank === 1) {
+      s.wins++;
+      s.streak++;
+      s.bestStreak = Math.max(s.bestStreak, s.streak);
+    } else s.streak = 0;
+
+    const t = totals(p);
+    const unlocked = ACHIEVEMENTS.filter((a) => !p.achievements[a.id] && a.test(t, p.stats));
+    unlocked.forEach((a) => (p.achievements[a.id] = result.playedAt));
+    p.xp += xp;
+    const level = levelInfo(p.xp).level;
+    coins += (level - before) * 20 + unlocked.length * 30;
+    p.coins += coins;
+    p.history.unshift({
+      matchId: result.matchId, gameId: result.gameId, rank: result.rank,
+      playedAt: result.playedAt, names: result.names, xp, coins,
+    });
+    p.history.length = Math.min(p.history.length, HISTORY_MAX);
+    p.revision++;
+    p.updatedAt = result.playedAt;
+    return { player: p, gained: { xp, coins, levelUp: level > before ? level : 0, unlocked } };
+  }
+
+  FGP.progress = { HISTORY_MAX, ACHIEVEMENTS, levelInfo, totals, applyResult };
+})(globalThis);
+</script>
+<script>
+/* セーブデータの形・検査・比較。保存先には依存しない。仕様は README.md を参照。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const FORMAT = 'family-game-park';
+  const VERSION = 1;
+  const AVATARS = ['cat', 'bear', 'penguin', 'fox', 'rabbit', 'frog'];
+
+  /* 仕様を変えたら VERSION を上げ、旧→新の変換をここに足す。
+     例: MIGRATIONS[1] = (player) => ({ ...player, newField: 0 }) */
+  const MIGRATIONS = {};
+
+  const newId = (prefix) =>
+    prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  function createPlayer({ id, name, avatar, now }) {
+    const at = now || new Date().toISOString();
+    return {
+      id: id || newId('p'), name, avatar, xp: 0, coins: 0, title: '',
+      achievements: {}, stats: {}, history: [], unlocked: [],
+      revision: 1, createdAt: at, updatedAt: at,
+    };
+  }
+
+  const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const isCount = (v) => Number.isSafeInteger(v) && v >= 0 && v <= 1e7;
+  const isDate = (v) => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
+  const isText = (v, max) => typeof v === 'string' && v.length <= max;
+  const isKey = (v) => typeof v === 'string' && /^[A-Za-z][\w-]{0,59}$/.test(v);
+
+  /** 正しい形なら必要な項目だけを写したプレイヤーを、違えば例外を投げる */
+  function cleanPlayer(raw) {
+    const bad = (what) => { throw new Error('データがこわれています（' + what + '）'); };
+    if (!isObj(raw)) bad('プレイヤー');
+    if (!isKey(raw.id)) bad('ID');
+    if (!isText(raw.name, 10) || !raw.name.trim()) bad('名前');
+    if (!isCount(raw.xp) || !isCount(raw.coins) || !isCount(raw.revision)) bad('数値');
+    if (!isDate(raw.updatedAt) || !isDate(raw.createdAt)) bad('日時');
+    if (!isObj(raw.stats) || !isObj(raw.achievements) || !Array.isArray(raw.history)) bad('記録');
+
+    const stats = {};
+    for (const [k, s] of Object.entries(raw.stats)) {
+      if (!isKey(k) || !isObj(s)) bad('戦績');
+      const { plays, wins, streak, bestStreak } = s;
+      if (![plays, wins, streak, bestStreak].every(isCount)) bad('戦績');
+      if (wins > plays || streak > bestStreak || bestStreak > wins) bad('戦績の数');
+      stats[k] = { plays, wins, streak, bestStreak };
+    }
+    const achievements = {};
+    for (const [k, at] of Object.entries(raw.achievements)) {
+      if (!isKey(k) || !isDate(at)) bad('実績');
+      achievements[k] = at;
+    }
+    const history = raw.history.slice(0, FGP.progress.HISTORY_MAX).map((x) => {
+      if (!isObj(x) || !isKey(x.matchId) || !isKey(x.gameId) || !isDate(x.playedAt)) bad('対戦履歴');
+      if (![x.rank, x.xp, x.coins].every(isCount) || !Array.isArray(x.names)) bad('対戦履歴');
+      const names = x.names.slice(0, 4);
+      if (!names.every((n) => isText(n, 10))) bad('対戦履歴');
+      return { matchId: x.matchId, gameId: x.gameId, rank: x.rank, playedAt: x.playedAt, names, xp: x.xp, coins: x.coins };
+    });
+    return {
+      id: raw.id, name: raw.name.trim(),
+      avatar: AVATARS.includes(raw.avatar) ? raw.avatar : AVATARS[0],
+      xp: raw.xp, coins: raw.coins, title: isText(raw.title, 20) ? raw.title : '',
+      achievements, stats, history,
+      unlocked: Array.isArray(raw.unlocked) ? raw.unlocked.filter(isKey).slice(0, 200) : [],
+      revision: raw.revision, createdAt: raw.createdAt, updatedAt: raw.updatedAt,
+    };
+  }
+
+  function toFile(player, now) {
+    return { format: FORMAT, schemaVersion: VERSION, exportedAt: now || new Date().toISOString(), player };
+  }
+
+  function parseFile(text) {
+    let data;
+    try { data = JSON.parse(text); } catch { throw new Error('セーブデータのファイルではありません'); }
+    if (!isObj(data) || data.format !== FORMAT) throw new Error('ファミリーゲームパークのデータではありません');
+    let v = data.schemaVersion;
+    if (!Number.isInteger(v) || v < 1) throw new Error('データのバージョンがわかりません');
+    if (v > VERSION) throw new Error('新しいバージョンのデータです。ゲームを更新してください');
+    let player = data.player;
+    for (; v < VERSION; v++) player = MIGRATIONS[v](player);
+    return cleanPlayer(player);
+  }
+
+  function fileName(player, date) {
+    const d = date || new Date();
+    const ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    return 'FamilyGamePark_' + player.name.replace(/[\\/:*?"<>|\s.]/g, '_') + '_' + ymd + '.json';
+  }
+
+  /** other にない対戦が mine にあるか（古くて履歴から押し出された分は数えない） */
+  function hasExtra(mine, other) {
+    const ids = new Set(other.history.map((x) => x.matchId));
+    const full = other.history.length >= FGP.progress.HISTORY_MAX;
+    const oldest = full ? Date.parse(other.history[other.history.length - 1].playedAt) : -Infinity;
+    return mine.history.some((x) => !ids.has(x.matchId) && Date.parse(x.playedAt) > oldest);
+  }
+
+  /** 端末内 local に対して incoming が: new / same / newer / older / diverged */
+  function compare(local, incoming) {
+    if (!local) return 'new';
+    const l = hasExtra(local, incoming);
+    const i = hasExtra(incoming, local);
+    if (l && i) return 'diverged';
+    if (l) return 'older';
+    if (i) return 'newer';
+    if (incoming.revision !== local.revision) return incoming.revision > local.revision ? 'newer' : 'older';
+    return incoming.updatedAt === local.updatedAt ? 'same' : 'diverged';
+  }
+
+  FGP.save = { FORMAT, VERSION, AVATARS, newId, createPlayer, cleanPlayer, toFile, parseFile, fileName, compare };
+})(globalThis);
+</script>
+<script>
+/* デモデータ。過去の対戦結果を本物と同じ計算に通して作るので、
+   戦績・経験値・コイン・実績の数字は必ずつじつまが合う。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const PEOPLE = [
+    { id: 'demo-sora', name: 'ソラ', avatar: 'fox', title: '戦略家' },
+    { id: 'demo-yui', name: 'ユイ', avatar: 'rabbit', title: 'かけだしの星' },
+    { id: 'demo-riku', name: 'リク', avatar: 'bear', title: 'パークの常連' },
+  ];
+  // [日付, 1位から順に（s=ソラ y=ユイ r=リク）]
+  const MATCHES = [
+    ['2026-12-05', 'ysr'], ['2026-12-05', 'rys'], ['2026-12-06', 'syr'], ['2026-12-12', 'sry'],
+    ['2026-12-12', 'sry'], ['2026-12-13', 'yrs'], ['2026-12-19', 'rs'], ['2026-12-20', 'sy'],
+    ['2026-12-20', 'rys'], ['2026-12-26', 'yr'], ['2026-12-27', 'sry'], ['2026-12-29', 'rsy'],
+  ];
+  FGP.demo = {
+    players() {
+      const by = {};
+      PEOPLE.forEach((x) => {
+        by[x.name] = FGP.save.createPlayer({ ...x, now: '2026-12-05T01:00:00.000Z' });
+      });
+      const nameOf = { s: 'ソラ', y: 'ユイ', r: 'リク' };
+      MATCHES.forEach(([day, order], i) => {
+        const names = [...order].map((c) => nameOf[c]);
+        names.forEach((n, k) => {
+          by[n] = FGP.progress.applyResult(by[n], {
+            matchId: 'demo-match-' + (i + 1), gameId: 'colorCard', rank: k + 1,
+            playedAt: `${day}T${String(2 + (i % 8)).padStart(2, '0')}:00:00.000Z`, names,
+          }).player;
+        });
+      });
+      return PEOPLE.map((x) => ({ ...by[x.name], title: x.title }));
+    },
+  };
+})(globalThis);
+</script>
+<script>
+/* 端末内の保存（LocalStorage）。育成データと、対戦の途中経過は別のキーに分ける。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const KEY = 'fgp.players.v1';
+  const BACKUP = 'fgp.backup.v1';
+  const MATCH = 'fgp.match.v1';
+  let players = [];
+  let persistent = true;
+
+  function write(key, value) {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(value));
+    } catch { persistent = false; }
+  }
+  function read(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  }
+  const pack = (list) => ({ schemaVersion: FGP.save.VERSION, savedAt: new Date().toISOString(), players: list });
+  function unpack(data) {
+    if (!data || !Array.isArray(data.players)) return null;
+    return data.players.map((p) =>
+      FGP.save.parseFile(JSON.stringify({ format: FGP.save.FORMAT, schemaVersion: data.schemaVersion, player: p })));
+  }
+  const commit = () => write(KEY, pack(players));
+  const backup = () => { if (players.length) write(BACKUP, pack(players)); };
+
+  FGP.store = {
+    /** 戻り値: 'ok' | 'demo'（初回） | 'broken'（読めないので退避してデモで開始） */
+    init() {
+      let raw = null;
+      try { raw = localStorage.getItem(KEY); } catch { persistent = false; }
+      if (raw === null) {
+        players = FGP.demo.players();
+        commit();
+        return 'demo';
+      }
+      try {
+        const list = unpack(JSON.parse(raw));
+        if (!list) throw new Error('empty');
+        players = list;
+        return 'ok';
+      } catch {
+        try { localStorage.setItem(KEY + '.broken', raw); } catch { persistent = false; }
+        players = FGP.demo.players();
+        commit();
+        return 'broken';
+      }
+    },
+    isPersistent: () => persistent,
+    players: () => players.slice(),
+    player: (id) => players.find((p) => p.id === id),
+    put(player) {
+      const i = players.findIndex((p) => p.id === player.id);
+      if (i >= 0) players[i] = player;
+      else players.push(player);
+      commit();
+    },
+    /** プロフィールの変更。版数を進めて保存する */
+    edit(id, changes) {
+      const p = this.player(id);
+      this.put({ ...p, ...changes, revision: p.revision + 1, updatedAt: new Date().toISOString() });
+    },
+    replaceWithBackup(player) { backup(); this.put(player); },
+    remove(id) { backup(); players = players.filter((p) => p.id !== id); commit(); },
+    resetToDemo() { backup(); players = FGP.demo.players(); commit(); },
+    hasBackup: () => !!read(BACKUP),
+    restoreBackup() {
+      const list = unpack(read(BACKUP));
+      backup();
+      players = list;
+      commit();
+    },
+    match: () => read(MATCH),
+    saveMatch: (m) => write(MATCH, m),
+  };
+})(globalThis);
+</script>
+<script>
+/* 画面づくりの共通部品 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+
+  /** 要素を作る。文字はすべてテキストとして入る（HTMLとしては解釈しない） */
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'svg') el.innerHTML = v; // アプリ内の固定の絵だけに使う
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'style') el.style.cssText = v;
+      else if (k === 'value') el.value = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    el.append(...kids.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false));
+    return el;
+  }
+
+  const eyes = (y, a = 36, b = 64) => `<circle cx="${a}" cy="${y}" r="4.5" fill="#22304a"/><circle cx="${b}" cy="${y}" r="4.5" fill="#22304a"/>`;
+  const FACES = {
+    cat: ['#f7c873', `<path d="M20 48 18 16 42 30ZM80 48 82 16 58 30Z" fill="#8a94a6"/><circle cx="50" cy="56" r="33" fill="#a3adbd"/>${eyes(53)}<path d="M46 63h8l-4 5zM50 68q-5 7-10 2M50 68q5 7 10 2M14 58l14 2M14 68l14-2M86 58l-14 2M86 68l-14-2" fill="#22304a" stroke="#22304a" stroke-width="2.4" fill-opacity="0"/>`],
+    bear: ['#a9d8c4', `<circle cx="24" cy="30" r="13" fill="#8c5a3a"/><circle cx="76" cy="30" r="13" fill="#8c5a3a"/><circle cx="50" cy="56" r="34" fill="#a86f4a"/><ellipse cx="50" cy="68" rx="16" ry="12" fill="#f0d9c0"/>${eyes(50)}<ellipse cx="50" cy="63" rx="6" ry="4" fill="#22304a"/><path d="M50 67v5" stroke="#22304a" stroke-width="2.4"/>`],
+    penguin: ['#f5b7a8', `<circle cx="50" cy="54" r="36" fill="#33496f"/><path d="M50 40C40 26 20 38 24 60c3 16 14 26 26 26s23-10 26-26C80 38 60 26 50 40Z" fill="#fff"/>${eyes(54, 38, 62)}<path d="M42 62h16l-8 10z" fill="#f2a01e"/>`],
+    fox: ['#a8d3ee', `<path d="M18 52 16 14 44 30ZM82 52 84 14 56 30Z" fill="#c9571d"/><path d="M50 26C24 26 14 48 18 60c6 14 24 28 32 28s26-14 32-28C86 48 76 26 50 26Z" fill="#e8762c"/><path d="M18 60c14-2 26 6 32 18 6-12 18-20 32-18-6 14-24 28-32 28S24 74 18 60Z" fill="#fff"/>${eyes(54)}<circle cx="50" cy="82" r="5.5" fill="#22304a"/>`],
+    rabbit: ['#c3c8f2', `<ellipse cx="36" cy="24" rx="9" ry="22" fill="#fff"/><ellipse cx="64" cy="24" rx="9" ry="22" fill="#fff"/><ellipse cx="36" cy="26" rx="4" ry="14" fill="#f3a9b5"/><ellipse cx="64" cy="26" rx="4" ry="14" fill="#f3a9b5"/><circle cx="50" cy="62" r="30" fill="#fff"/>${eyes(58, 39, 61)}<path d="M46 67h8l-4 5z" fill="#ec7f92"/><circle cx="30" cy="69" r="5" fill="#f9d0d6"/><circle cx="70" cy="69" r="5" fill="#f9d0d6"/>`],
+    frog: ['#f9dc8c', `<circle cx="30" cy="32" r="15" fill="#57a65b"/><circle cx="70" cy="32" r="15" fill="#57a65b"/><ellipse cx="50" cy="60" rx="38" ry="29" fill="#6cbd6e"/><circle cx="30" cy="31" r="9" fill="#fff"/><circle cx="70" cy="31" r="9" fill="#fff"/>${eyes(32, 31, 69)}<path d="M28 64q22 18 44 0" stroke="#22304a" stroke-width="3" fill="none" stroke-linecap="round"/>`],
+    robot: ['#d7dde6', `<path d="M50 12v14" stroke="#6b7890" stroke-width="4"/><circle cx="50" cy="12" r="6" fill="#e0483c"/><rect x="20" y="26" width="60" height="54" rx="12" fill="#8b99b0"/><rect x="29" y="38" width="42" height="20" rx="8" fill="#22304a"/><circle cx="40" cy="48" r="4.5" fill="#7fe3d0"/><circle cx="60" cy="48" r="4.5" fill="#7fe3d0"/><path d="M38 69h24" stroke="#22304a" stroke-width="4" stroke-linecap="round"/>`],
+  };
+  /** アバターの絵の中身（viewBox 0 0 100 100 のSVG） */
+  function faceSvg(kind) {
+    const [bg, face] = FACES[kind] || FACES.cat;
+    return `<rect width="100" height="100" fill="${bg}"/>${face}`;
+  }
+  function avatar(kind, cls) {
+    return h('span', {
+      class: 'avatar ' + (cls || ''), 'aria-hidden': 'true',
+      svg: `<svg viewBox="0 0 100 100">${faceSvg(kind)}</svg>`,
+    });
+  }
+
+  /** 選択肢つきの確認窓。押されたボタンの value（閉じたら null）を返す。
+      body を関数にすると、窓を閉じて値を返す done(value) を受け取れる */
+  function ask({ title, body, buttons }) {
+    return new Promise((resolve) => {
+      let finished = false;
+      // close イベントは遅れて届くことがあるので、押した時点で確定させる
+      const done = (value) => {
+        if (finished) return;
+        finished = true;
+        if (d.open) d.close();
+        d.remove();
+        resolve(value);
+      };
+      const content = typeof body === 'function' ? body(done) : body;
+      const d = h('dialog', { class: 'dialog', 'aria-label': title },
+        h('h2', {}, title), content && h('div', { class: 'dialog-body', tabindex: '-1' }, content),
+        h('div', { class: 'dialog-buttons' }, buttons.map((b) =>
+          h('button', { class: 'btn ' + (b.class || ''), onclick: () => {
+            const v = b.get ? b.get() : b.value;
+            if (v !== undefined) done(v);
+          } }, b.label))));
+      d.addEventListener('close', () => done(null));
+      document.body.append(d);
+      d.showModal();
+    });
+  }
+
+  let timer;
+  function toast(text) {
+    document.querySelector('.toast')?.remove();
+    clearTimeout(timer);
+    const t = h('div', { class: 'toast', role: 'status' }, text);
+    document.body.append(t);
+    timer = setTimeout(() => t.remove(), 3800);
+  }
+
+  FGP.ui = { h, faceSvg, avatar, ask, toast };
+})(globalThis);
+</script>
+<script>
+/* カラーカードバトルのルール。画面に依存せず、状態はそのままJSONにできる。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const COLORS = ['red', 'blue', 'green', 'yellow'];
+  const COLOR_NAME = { red: 'あか', blue: 'あお', green: 'みどり', yellow: 'きいろ' };
+  const KIND_NAME = {
+    skip: 'おやすみ', reverse: 'ぎゃくまわり', plus2: 'プラス2',
+    share: 'おすそわけ', wild: 'いろチェンジ', plus4: 'プラス4',
+  };
+  const isWild = (c) => c.kind === 'wild' || c.kind === 'plus4';
+
+  function buildDeck() {
+    const deck = [];
+    const add = (kind, color, value) => deck.push({ id: deck.length + 1, kind, color, value });
+    for (const color of COLORS) {
+      for (let n = 1; n <= 8; n++) { add('num', color, n); add('num', color, n); }
+      for (const kind of ['skip', 'reverse', 'plus2']) { add(kind, color, null); add(kind, color, null); }
+      add('share', color, null);
+    }
+    for (let i = 0; i < 4; i++) { add('wild', null, null); add('plus4', null, null); }
+    return deck;
+  }
+
+  /* 乱数の種を状態に持たせ、途中保存しても同じ続きになるようにする */
+  function rand(s) {
+    s.seed = (s.seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function shuffle(s, a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand(s) * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function create({ matchId, seats, handSize, seed }) {
+    if (seats.length < 2 || seats.length > 4) throw new Error('2〜4人で遊べます');
+    const s = {
+      v: 1, gameId: 'colorCard', matchId, seats, handSize, seed: seed | 0,
+      deck: [], discard: [], hands: seats.map(() => []),
+      turn: 0, dir: 1, color: null, phase: 'play', drawnId: null,
+      passes: 0, log: [], ranking: null,
+    };
+    s.deck = shuffle(s, buildDeck());
+    for (let k = 0; k < handSize; k++) s.hands.forEach((h) => h.push(s.deck.pop()));
+    const i = s.deck.findIndex((c) => c.kind === 'num');
+    const first = s.deck.splice(i, 1)[0];
+    s.discard.push(first);
+    s.color = first.color;
+    s.turn = Math.floor(rand(s) * seats.length);
+    return s;
+  }
+
+  const top = (s) => s.discard[s.discard.length - 1];
+  const seatAt = (s, step) => {
+    const n = s.seats.length;
+    return (((s.turn + s.dir * step) % n) + n) % n;
+  };
+  const say = (s, text) => {
+    s.log.push(text);
+    if (s.log.length > 12) s.log.shift();
+  };
+  const label = (c) => (c.kind === 'num' ? COLOR_NAME[c.color] + 'の' + c.value
+    : isWild(c) ? KIND_NAME[c.kind] : COLOR_NAME[c.color] + 'の' + KIND_NAME[c.kind]);
+
+  function canPlay(s, c) {
+    if (isWild(c) || c.color === s.color) return true;
+    const t = top(s);
+    return c.kind === 'num' ? t.kind === 'num' && t.value === c.value : t.kind === c.kind;
+  }
+  function legal(s) {
+    if (s.phase === 'over') return [];
+    return s.hands[s.turn].filter((c) => (s.phase === 'drawn' ? c.id === s.drawnId : true) && canPlay(s, c));
+  }
+
+  function take(s, seat, count) {
+    const got = [];
+    for (let i = 0; i < count; i++) {
+      if (!s.deck.length) {
+        const t = s.discard.pop();
+        s.deck = shuffle(s, s.discard);
+        s.discard = [t];
+      }
+      if (!s.deck.length) break;
+      got.push(s.deck.pop());
+    }
+    s.hands[seat].push(...got);
+    return got;
+  }
+
+  function finish(s, winner) {
+    const rows = s.hands.map((h, seat) => ({ seat, left: h.length, out: seat === winner ? 0 : 1 }));
+    rows.sort((a, b) => a.out - b.out || a.left - b.left);
+    rows.forEach((r, i) => {
+      const p = rows[i - 1];
+      r.rank = p && p.out === r.out && p.left === r.left ? p.rank : i + 1;
+    });
+    s.ranking = rows.map(({ seat, left, rank }) => ({ seat, left, rank }));
+    s.phase = 'over';
+  }
+  function advance(s, step) {
+    s.turn = seatAt(s, step);
+    s.phase = 'play';
+    s.drawnId = null;
+  }
+
+  function play(s, cardId, color) {
+    const card = legal(s).find((c) => c.id === cardId);
+    if (!card) throw new Error('そのカードは出せません');
+    if (isWild(card) && !COLORS.includes(color)) throw new Error('色をえらんでください');
+    const hand = s.hands[s.turn];
+    const me = s.seats[s.turn].name;
+    hand.splice(hand.indexOf(card), 1);
+    s.discard.push(card);
+    s.color = isWild(card) ? color : card.color;
+    s.passes = 0;
+    say(s, `${me}が「${label(card)}」を出した` + (isWild(card) ? `。色は${COLOR_NAME[color]}` : ''));
+    if (!hand.length) return finish(s, s.turn);
+
+    let step = 1;
+    if (card.kind === 'reverse') {
+      s.dir = -s.dir;
+      if (s.seats.length === 2) {
+        step = 2;
+        say(s, `2人なので、もう一度${me}の番`);
+      } else say(s, 'まわる向きが逆になった');
+    } else if (card.kind === 'skip') {
+      say(s, `${s.seats[seatAt(s, 1)].name}は1回おやすみ`);
+      step = 2;
+    } else if (card.kind === 'plus2' || card.kind === 'plus4') {
+      const v = seatAt(s, 1);
+      const got = take(s, v, card.kind === 'plus2' ? 2 : 4);
+      say(s, `${s.seats[v].name}は${got.length}枚引いて、1回おやすみ`);
+      step = 2;
+    } else if (card.kind === 'share') {
+      // 手札がいちばん少ない相手へ。同じ枚数なら次の番に近い人
+      let to = seatAt(s, 1);
+      for (let i = 2; i < s.seats.length; i++) {
+        const k = seatAt(s, i);
+        if (s.hands[k].length < s.hands[to].length) to = k;
+      }
+      s.hands[to].push(hand.splice(Math.floor(rand(s) * hand.length), 1)[0]);
+      say(s, `${me}から${s.seats[to].name}へ、カードを1枚おすそわけ`);
+      if (!hand.length) return finish(s, s.turn);
+    }
+    if (hand.length === 1) say(s, `${me}はあと1枚！`);
+    advance(s, step);
+  }
+
+  function draw(s) {
+    if (s.phase !== 'play' || legal(s).length) throw new Error('いまは引けません');
+    const [card] = take(s, s.turn, 1);
+    const me = s.seats[s.turn].name;
+    if (!card) {
+      // 山札も捨て札も尽きた。全員が動けなければ手札の少ない順で決着
+      say(s, `山札がないので、${me}はパス`);
+      if (++s.passes >= s.seats.length) return finish(s, -1);
+      return advance(s, 1);
+    }
+    say(s, `${me}が1枚引いた`);
+    s.phase = 'drawn';
+    s.drawnId = card.id;
+  }
+  function pass(s) {
+    if (s.phase !== 'drawn') throw new Error('いまはパスできません');
+    advance(s, 1);
+  }
+
+  /** CPUの一手。相手の手札の中身は見ない（枚数だけ使う） */
+  function cpuMove(s) {
+    const opts = legal(s);
+    if (!opts.length) return s.phase === 'drawn' ? { type: 'pass' } : { type: 'draw' };
+    const hand = s.hands[s.turn];
+    const smart = s.seats[s.turn].level !== 'easy';
+    const count = (color) => hand.filter((c) => c.color === color).length;
+    const best = COLORS.slice().sort((a, b) => count(b) - count(a))[0];
+    let card;
+    if (smart) {
+      const danger = s.hands[seatAt(s, 1)].length <= 2;
+      const score = (c) => {
+        if (isWild(c)) return danger && c.kind === 'plus4' ? 50 : -10;
+        return count(c.color) + (c.kind === 'num' ? 3 : danger ? 20 : 2);
+      };
+      card = opts.slice().sort((a, b) => score(b) - score(a))[0];
+    } else card = opts[Math.floor(rand(s) * opts.length)];
+    const color = isWild(card) ? (smart ? best : COLORS[Math.floor(rand(s) * 4)]) : undefined;
+    return { type: 'play', cardId: card.id, color };
+  }
+
+  FGP.colorCard = {
+    COLORS, COLOR_NAME, KIND_NAME, isWild, buildDeck, create, top, seatAt, label,
+    canPlay, legal, play, draw, pass, cpuMove,
+  };
+})(globalThis);
+</script>
+<script>
+/* カラーカードバトルの画面。1台をみんなで使うので、手札は本人が押すまで伏せておく。 */
+(function (root) {
+  const FGP = root.FGP;
+  const G = FGP.colorCard;
+  const { h, avatar, ask } = FGP.ui;
+  const CPU_WAIT = 1300;
+
+  const petals = [0, 72, 144, 216, 288].map((a) => {
+    const r = ((a - 90) * Math.PI) / 180;
+    return `<circle cx="${(50 + 25 * Math.cos(r)).toFixed(1)}" cy="${(50 + 25 * Math.sin(r)).toFixed(1)}" r="21"/>`;
+  }).join('');
+  const star = Array.from({ length: 10 }, (_, i) => {
+    const r = ((i * 36 - 90) * Math.PI) / 180;
+    const d = i % 2 ? 26 : 47;
+    return `${(50 + d * Math.cos(r)).toFixed(1)},${(53 + d * Math.sin(r)).toFixed(1)}`;
+  }).join(' ');
+  const MOTIF = {
+    red: petals + '<circle cx="50" cy="50" r="24"/>',
+    blue: '<path d="M50 3C66 26 85 43 85 63A35 35 0 0 1 15 63C15 43 34 26 50 3Z"/>',
+    green: '<path d="M6 94C-2 44 30 6 95 5C97 66 62 100 18 84Z"/>',
+    yellow: `<polygon points="${star}" stroke-linejoin="round" stroke-width="7" stroke="currentColor"/>`,
+  };
+  const line = 'fill="none" stroke="#22304a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"';
+  const ICON = {
+    skip: '<path d="M60 31A21 21 0 1 0 70 60A17 17 0 0 1 60 31Z" fill="#22304a"/>',
+    reverse: `<path d="M32 47A20 20 0 0 1 66 40M68 55A20 20 0 0 1 34 62M67 28v13H54M33 74V61h13" ${line} stroke-width="7"/>`,
+    share: `<path d="M31 50v22h38V50M27 40h46v10H27ZM50 40v32M50 40c-16-2-14-16-6-14 5 1 6 8 6 14 0-6 1-13 6-14 8-2 10 12-6 14" ${line} stroke-width="5.5"/>`,
+  };
+  const motif = (color) => `<svg viewBox="0 0 100 100" class="motif" style="color:#fff">${MOTIF[color]}</svg>`;
+  const four = '<svg viewBox="0 0 100 100"><g transform="translate(3 3) scale(.44)" fill="#ef6a5e">' + MOTIF.red +
+    '</g><g transform="translate(53 3) scale(.44)" fill="#5aa5e6">' + MOTIF.blue +
+    '</g><g transform="translate(3 53) scale(.44)" fill="#5cc083">' + MOTIF.green +
+    '</g><g transform="translate(53 53) scale(.44)" fill="#f3b61f" color="#f3b61f">' + MOTIF.yellow + '</g></svg>';
+
+  function cardEl(card, props = {}, tag = 'div') {
+    const { class: cls = '', ...rest } = props;
+    const wild = G.isWild(card);
+    const art = wild ? four : motif(card.color) + (ICON[card.kind] ? `<svg viewBox="0 0 100 100">${ICON[card.kind]}</svg>` : '');
+    const big = card.kind === 'num' ? card.value : card.kind === 'plus2' ? '＋2' : null;
+    const el = h(tag, { class: `card ${wild ? 'wild' : card.color} ${cls}`, 'aria-label': G.label(card), ...(tag === 'div' ? { role: 'img' } : {}), ...rest });
+    el.innerHTML = art;
+    if (big !== null) el.append(h('span', { class: card.kind === 'plus2' ? 'num wide' : 'num' }, String(big)));
+    if (card.kind === 'plus4') el.append(h('span', { class: 'num', style: 'color:#fff;-webkit-text-stroke:6px #22304a;paint-order:stroke fill' }, '＋4'));
+    if (card.kind !== 'num') el.append(h('span', { class: 'word' }, G.KIND_NAME[card.kind]));
+    return el;
+  }
+  const backEl = () => {
+    const el = h('div', { class: 'card back', 'aria-hidden': 'true' });
+    el.innerHTML = four;
+    return el;
+  };
+  const swatch = (color) => h('span', { class: 'swatch ' + color, svg: `<svg viewBox="0 0 100 100" color="#fff">${MOTIF[color]}</svg>` });
+
+  function showRules() {
+    const row = (card, text) => h('li', {}, cardEl(card), h('span', {}, text));
+    return ask({
+      title: '遊びかた',
+      body: [
+        h('p', {}, '場のカードと「同じ色」か「同じ数字・マーク」のカードを1枚出します。出せないときは山札から1枚引きます。最初に手札をなくした人の勝ち！'),
+        h('ul', { class: 'rules' },
+          row({ kind: 'skip', color: 'blue' }, 'おやすみ：次の人は1回休み'),
+          row({ kind: 'reverse', color: 'green' }, 'ぎゃくまわり：まわる向きが逆になる。2人のときはもう一度自分の番'),
+          row({ kind: 'plus2', color: 'red' }, 'プラス2：次の人は2枚引いて1回休み'),
+          row({ kind: 'share', color: 'yellow' }, 'おすそわけ：手札がいちばん少ない人に、自分のカードをランダムに1枚わたす'),
+          row({ kind: 'wild' }, 'いろチェンジ：いつでも出せて、好きな色に変えられる'),
+          row({ kind: 'plus4' }, 'プラス4：色を変えて、次の人は4枚引いて1回休み')),
+      ],
+      buttons: [{ label: 'とじる', class: 'main', value: true }],
+    });
+  }
+
+  /** ctx: { state, save(state), finish(state), quit() }  戻り値は後片づけの関数 */
+  function mount(el, ctx) {
+    const s = ctx.state;
+    const humans = s.seats.filter((x) => x.kind === 'human').length;
+    let open = humans === 1; // 人間が1人だけなら伏せる必要がない
+    let picked = null;
+    let shownTop = G.top(s).id;
+    let timer = null;
+    let dead = false;
+    let busy = false;
+
+    function act(fn) {
+      const before = s.turn;
+      fn();
+      ctx.save(s);
+      picked = null;
+      if (s.turn !== before && humans > 1) open = false;
+      render();
+    }
+
+    async function playCard(card) {
+      if (busy) return;
+      let color;
+      if (G.isWild(card)) {
+        busy = true;
+        const choice = (done) => h('div', { class: 'colors' }, G.COLORS.map((c) =>
+          h('button', { onclick: () => done(c) }, swatch(c), G.COLOR_NAME[c])));
+        color = await ask({ title: 'どの色にする？', body: choice, buttons: [{ label: 'やめる', value: null }] });
+        busy = false;
+        if (!color || dead) return;
+      }
+      act(() => G.play(s, card.id, color));
+    }
+
+    function seatEl(seat, i) {
+      const left = s.hands[i].length;
+      const now = i === s.turn && s.phase !== 'over';
+      return h('div', { class: `seat ${now ? 'now' : ''} ${left === 1 ? 'one' : ''}`, 'aria-current': now ? 'true' : null },
+        avatar(seat.avatar, 'sm'),
+        h('div', { class: 'who' }, h('b', {}, seat.name), h('small', {}, now ? 'いまの番' : left === 1 ? 'あと1枚！' : '')),
+        h('span', { class: 'left', 'aria-label': `のこり${left}枚` }, String(left)));
+    }
+
+    function handArea() {
+      const me = s.seats[s.turn];
+      if (s.phase === 'over') {
+        const win = s.ranking.filter((r) => r.rank === 1).map((r) => s.seats[r.seat].name).join('と');
+        return h('div', { class: 'cover' }, h('h2', {}, `${win}の勝ち！`),
+          h('button', { class: 'btn main big', onclick: () => ctx.finish(s) }, '結果を見る'));
+      }
+      if (me.kind === 'cpu') {
+        return h('div', { class: 'cover' }, avatar(me.avatar), h('h2', {}, `${me.name}が考えています…`));
+      }
+      if (!open) {
+        return h('div', { class: 'cover' }, avatar(me.avatar, 'lg'),
+          h('div', {}, h('h2', {}, `${me.name}の番`), h('p', {}, 'ほかの人は手札を見ないでね')),
+          h('button', { class: 'btn main big', onclick: () => { open = true; render(); } }, '手札を見る'));
+      }
+      const legal = new Set(G.legal(s).map((c) => c.id));
+      const drawn = s.phase === 'drawn';
+      const hand = s.hands[s.turn].slice().sort((a, b) =>
+        (G.isWild(a) - G.isWild(b)) || G.COLORS.indexOf(a.color) - G.COLORS.indexOf(b.color) || (a.value || 9) - (b.value || 9));
+      const pickedCard = hand.find((c) => c.id === picked);
+      let tip;
+      const buttons = [];
+      if (drawn) {
+        tip = legal.size ? '引いたカードが出せるよ。どうする？' : '引いたカードは出せなかった';
+        buttons.push(h('button', { class: legal.size ? 'btn' : 'btn main', onclick: () => act(() => G.pass(s)) }, legal.size ? 'とっておく' : '次の人へ'));
+      } else if (!legal.size) {
+        tip = '出せるカードがない…';
+        buttons.push(h('button', { class: 'btn main', onclick: () => act(() => { G.draw(s); picked = s.drawnId; }) }, '山札から1枚引く'));
+      } else tip = '出すカードをえらんでね';
+      if (legal.size) buttons.push(h('button', { class: 'btn main', disabled: !pickedCard, onclick: () => playCard(pickedCard) }, 'このカードを出す'));
+
+      return [
+        h('div', { class: 'handhead' }, h('b', {}, `${me.name}の手札：${tip}`), h('div', { class: 'row' }, buttons)),
+        h('div', { class: 'hand ' + (hand.length > 16 ? 'lots' : hand.length > 8 ? 'many' : '') }, hand.map((c) => {
+          const ok = legal.has(c.id);
+          const isPicked = c.id === picked || (drawn && c.id === s.drawnId);
+          return cardEl(c, {
+            class: (ok || isPicked ? '' : 'no') + (isPicked ? ' pick' : ''), 'data-id': c.id,
+            disabled: !ok, 'aria-pressed': String(isPicked),
+            onclick: () => {
+              if (picked === c.id) return playCard(c);
+              picked = c.id;
+              render();
+              el.querySelector(`[data-id="${c.id}"]`)?.focus({ preventScroll: true });
+            },
+          }, 'button');
+        })),
+      ];
+    }
+
+    function render() {
+      if (dead) return;
+      clearTimeout(timer);
+      if (s.phase === 'drawn' && open && G.legal(s).length) picked = s.drawnId;
+      const t = G.top(s);
+      const landed = t.id !== shownTop;
+      shownTop = t.id;
+      const news = s.log.slice(-3);
+      const scroll = el.querySelector('.hand')?.scrollTop || 0;
+      el.replaceChildren(h('main', { class: 'table' },
+        h('div', { class: 'seats' },
+          s.seats.map((x, i) => [i > 0 && h('span', { class: 'arrow', 'aria-hidden': 'true' }, s.dir > 0 ? '▶' : '◀'), seatEl(x, i)]).flat(),
+          h('button', { class: 'btn quit', onclick: menu }, 'メニュー')),
+        h('div', { class: 'middle' },
+          h('div', { class: 'piles' },
+            h('div', { class: 'pile' }, backEl(), `山札 ${s.deck.length}枚`),
+            h('div', { class: 'pile' }, cardEl(t, { class: landed ? 'landed' : '' }), '場のカード'),
+            h('div', { class: 'nowcolor' }, swatch(s.color), `いまは${G.COLOR_NAME[s.color]}`)),
+          h('div', { class: 'news', 'aria-live': 'polite' }, news.length ? news.map((x) => h('p', {}, x)) : h('p', {}, `${s.seats[s.turn].name}からスタート！`))),
+        h('section', { class: 'handarea', 'aria-label': '手札' }, handArea())));
+      const hand = el.querySelector('.hand');
+      if (hand) hand.scrollTop = scroll;
+      if (s.phase !== 'over' && s.seats[s.turn].kind === 'cpu') {
+        timer = setTimeout(() => {
+          const m = G.cpuMove(s);
+          act(() => (m.type === 'play' ? G.play(s, m.cardId, m.color) : G[m.type](s)));
+        }, CPU_WAIT);
+      }
+    }
+
+    async function menu() {
+      const a = await ask({
+        title: 'メニュー', body: h('p', {}, 'ホームに戻っても、この対戦はつづきから遊べます。'),
+        buttons: [{ label: 'ホームへ', value: 'quit' }, { label: '遊びかた', value: 'rules' }, { label: 'ゲームにもどる', class: 'main', value: 'back' }],
+      });
+      if (dead) return;
+      if (a === 'rules') showRules();
+      if (a === 'quit') ctx.quit();
+    }
+
+    render();
+    return () => { dead = true; clearTimeout(timer); };
+  }
+
+  FGP.games.register({
+    ...FGP.games.get('colorCard'), minSeats: 2, maxSeats: 4,
+    create: G.create, mount, showRules,
+    options: [{ key: 'handSize', label: 'ゲームの長さ', value: 7, choices: [[5, 'みじかめ・5枚'], [7, 'ふつう・7枚']] }],
+    resultText: (r) => (r.left ? `のこり${r.left}枚` : '手札をなくした！'),
+    /** ホーム画面用の絵 */
+    art: () => h('div', { class: 'fan', 'aria-hidden': 'true' },
+      cardEl({ kind: 'num', color: 'red', value: 7 }), cardEl({ kind: 'share', color: 'yellow' }),
+      cardEl({ kind: 'num', color: 'blue', value: 3 }), cardEl({ kind: 'reverse', color: 'green' })),
+  });
+})(globalThis);
+</script>
+<script>
+/* すごろくのマップ。ここに足すだけでマップが増える。
+   main: スタートからゴールまでのマス（1文字＝1マス）
+     S スタート  G ゴール  . なにもない  m メダル＋3  M たから＋5  l メダル−2
+     i アイテム  f 3マス進む  b 2マスもどる  r 1回休み  e ハプニング  ? なぞのマス
+   cells: main の各マスの位置 [列, 行]
+   secrets: かくし道。entry（なぞのマスの番号）から入り、exit（main の番号）へ出る */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const line = (x1, y1, x2, y2) => {
+    const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+    return Array.from({ length: n + 1 }, (_, k) => [x1 + ((x2 - x1) / (n || 1)) * k, y1 + ((y2 - y1) / (n || 1)) * k]);
+  };
+  FGP.sugorokuMaps = {
+    lawn: {
+      name: 'みどりの広場', cols: 8, rows: 5,
+      main: 'Smi.?ebmilfmr?eimbfliermbG',
+      cells: [...line(0, 0, 7, 0), [7, 1], ...line(7, 2, 0, 2), [0, 3], ...line(0, 4, 7, 4)],
+      secrets: [
+        { entry: 4, exit: 11, kinds: 'mM', cells: [[4, 1], [5, 1]] },
+        { entry: 13, exit: 20, kinds: 'iM', cells: [[3, 3], [2, 3]] },
+      ],
+    },
+    night: {
+      name: 'ほしぞら遊園地', cols: 9, rows: 5,
+      main: 'Simelfirmbeiml.e?mbifrmelibMG',
+      cells: [...line(0, 0, 8, 0), ...line(8, 1, 8, 4), ...line(7, 4, 0, 4), ...line(0, 3, 0, 2), ...line(1, 2, 6, 2)],
+      secrets: [{ entry: 16, exit: 24, kinds: 'Mri', cells: [[4, 3], [3, 3], [2, 3]] }],
+    },
+  };
+})(globalThis);
+</script>
+<script>
+/* すごろくバトルのルール。画面に依存せず、状態はそのままJSONにできる。
+   「メダル」は対戦中だけの得点で、プレイヤーが持つコインとは別のもの。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const MAPS = FGP.sugorokuMaps;
+  const ITEM_MAX = 3;
+  const GOAL_BONUS = [6, 3, 1, 0];
+  const LAP_BONUS = 2;
+  const ITEMS = {
+    double: { name: 'ダブルダイス', desc: 'サイコロを2こふって、合計だけ進む' },
+    aim: { name: 'ねらいダイス', desc: '1〜6の好きな数だけ進む' },
+    rope: { name: 'いたずらロープ', desc: '相手を1人えらんで、3マスもどす', target: true },
+    magnet: { name: 'メダルじしゃく', desc: '相手を1人えらんで、メダルを3枚もらう', target: true },
+    guard: { name: 'まもりのかさ', desc: '持っているだけで、ロープかじしゃくを1回ふせぐ', passive: true },
+  };
+
+  /* 乱数の種を状態に持たせ、途中保存しても同じ続きになるようにする */
+  function rand(s) {
+    s.seed = (s.seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const pick = (s, a) => a[Math.floor(rand(s) * a.length)];
+
+  function create({ matchId, seats, map, laps = 1, seed }) {
+    if (seats.length < 2 || seats.length > 4) throw new Error('2〜4人で遊べます');
+    if (!Object.hasOwn(MAPS, map)) throw new Error('マップがありません');
+    if (![1, 2].includes(laps)) throw new Error('周回数がちがいます');
+    const s = {
+      v: 1, gameId: 'sugoroku', matchId, seats, map, laps, seed: seed | 0,
+      // path: -1 は本道、0以上はかくし道の番号。secret: 次に進むときかくし道へ入る
+      players: seats.map(() => ({ path: -1, i: 0, lap: 1, secret: false, medals: 5, items: [], rest: false, goal: 0 })),
+      found: MAPS[map].secrets.map(() => false),
+      turn: 0, phase: 'roll', used: false, double: false, goals: 0,
+      dice: [], anim: [], log: [], ranking: null,
+    };
+    s.turn = Math.floor(rand(s) * seats.length);
+    return s;
+  }
+
+  const mapOf = (s) => MAPS[s.map];
+  const last = (s) => mapOf(s).main.length - 1;
+  const kindAt = (s, p) => (p.path < 0 ? mapOf(s).main[p.i] : mapOf(s).secrets[p.path].kinds[p.i]);
+  const cellAt = (s, p) => (p.path < 0 ? mapOf(s).cells[p.i] : mapOf(s).secrets[p.path].cells[p.i]);
+  /** どれくらい進んでいるか（本道のマス数に換算） */
+  function progress(s, p) {
+    if (p.path < 0) return p.i;
+    const r = mapOf(s).secrets[p.path];
+    return r.entry + ((p.i + 1) * (r.exit - r.entry)) / (r.kinds.length + 1);
+  }
+  /** 周回もふくめた、スタートからの道のり */
+  const distance = (s, p) => (p.lap - 1) * last(s) + progress(s, p);
+  const nameOf = (s, seat) => s.seats[seat].name;
+  const say = (s, text) => {
+    s.log.push(text);
+    if (s.log.length > 12) s.log.shift();
+  };
+  const active = (s) => s.players.map((_, i) => i).filter((i) => !s.players[i].goal);
+
+  function stepOn(s, p) {
+    const secrets = mapOf(s).secrets;
+    if (p.path >= 0) {
+      const r = secrets[p.path];
+      if (p.i + 1 < r.kinds.length) p.i++;
+      else { p.path = -1; p.i = r.exit; }
+      return;
+    }
+    const k = p.secret ? secrets.findIndex((r) => r.entry === p.i) : -1;
+    p.secret = false;
+    if (k >= 0) { p.path = k; p.i = 0; } else p.i++;
+    // まだ周回が残っていれば、ゴールのマスからスタートへ戻って続ける
+    if (p.path < 0 && p.i === last(s) && p.lap < s.laps) { p.i = 0; p.lap++; }
+  }
+  function stepBack(s, p) {
+    p.secret = false;
+    if (p.path < 0) p.i = Math.max(0, p.i - 1);
+    else if (p.i > 0) p.i--;
+    else { p.i = mapOf(s).secrets[p.path].entry; p.path = -1; }
+  }
+  /** n マス動かす。ゴールに入れるのはサイコロだけ（byDice） */
+  function move(s, seat, n, byDice) {
+    const p = s.players[seat];
+    const limit = last(s) - (byDice ? 0 : 1);
+    for (let k = 0; k < Math.abs(n); k++) {
+      if (n > 0 && p.path < 0 && p.i >= limit) break;
+      const lap = p.lap;
+      if (n > 0) stepOn(s, p);
+      else stepBack(s, p);
+      if (p.lap > lap) {
+        s.anim.push({ seat, path: -1, i: last(s) });
+        medals(s, seat, LAP_BONUS);
+        say(s, `${nameOf(s, seat)}は${p.lap}周目へ！メダル＋${LAP_BONUS}`);
+      }
+      s.anim.push({ seat, path: p.path, i: p.i });
+    }
+  }
+  /** メダルを増減し、実際に動いた枚数を返す */
+  function medals(s, seat, n) {
+    const p = s.players[seat];
+    const before = p.medals;
+    p.medals = Math.max(0, before + n);
+    return Math.abs(p.medals - before);
+  }
+  function giveItem(s, seat) {
+    const p = s.players[seat];
+    if (p.items.length >= ITEM_MAX) {
+      medals(s, seat, 2);
+      return say(s, `アイテムがいっぱい！かわりに${nameOf(s, seat)}はメダル＋2`);
+    }
+    const id = pick(s, Object.keys(ITEMS));
+    p.items.push(id);
+    say(s, `${nameOf(s, seat)}は「${ITEMS[id].name}」を手に入れた！`);
+  }
+
+  function happening(s) {
+    const me = s.turn;
+    const kind = pick(s, ['festival', 'wind', 'chase', 'rain', 'gift']);
+    if (kind === 'festival') {
+      active(s).forEach((i) => medals(s, i, 2));
+      say(s, 'ハプニング：おまつりだ！コースにいる全員がメダル＋2');
+    } else if (kind === 'rain') {
+      active(s).forEach((i) => medals(s, i, -1));
+      say(s, 'ハプニング：にわか雨！コースにいる全員がメダル−1');
+    } else if (kind === 'wind') {
+      say(s, `ハプニング：追い風！${nameOf(s, me)}は3マス進む`);
+      move(s, me, 3);
+    } else if (kind === 'chase') {
+      const back = active(s).sort((a, b) => distance(s, s.players[a]) - distance(s, s.players[b]))[0];
+      say(s, `ハプニング：おうえん！いちばん後ろの${nameOf(s, back)}が4マス進む`);
+      move(s, back, 4);
+    } else {
+      say(s, `ハプニング：おくりもの！${nameOf(s, me)}にアイテム`);
+      giveItem(s, me);
+    }
+  }
+
+  function advance(s) {
+    s.used = false;
+    s.double = false;
+    s.phase = 'roll';
+    for (;;) {
+      s.turn = (s.turn + 1) % s.seats.length;
+      const p = s.players[s.turn];
+      if (p.goal) continue;
+      if (!p.rest) return;
+      p.rest = false;
+      say(s, `${nameOf(s, s.turn)}は1回休み`);
+    }
+  }
+
+  function finish(s) {
+    const rows = s.players.map((p, seat) => ({ seat, medals: p.medals, goal: p.goal || 99 }));
+    // メダルが同じなら、先にゴールした人が上
+    rows.sort((a, b) => b.medals - a.medals || a.goal - b.goal);
+    s.ranking = rows.map((r, i) => ({ seat: r.seat, rank: i + 1, medals: r.medals, goal: s.players[r.seat].goal }));
+    s.phase = 'over';
+  }
+
+  function land(s) {
+    const me = s.turn;
+    const p = s.players[me];
+    const who = nameOf(s, me);
+    const kind = kindAt(s, p);
+    if (kind === 'G') {
+      p.goal = ++s.goals;
+      const bonus = GOAL_BONUS[p.goal - 1];
+      medals(s, me, bonus);
+      say(s, `${who}が${p.goal}番目にゴール！メダル＋${bonus}`);
+      return active(s).length <= 1 ? finish(s) : advance(s);
+    }
+    if (kind === 'm') { medals(s, me, 3); say(s, `${who}はメダルを3枚ひろった`); }
+    if (kind === 'M') { medals(s, me, 5); say(s, `${who}はたからばこを見つけた！メダル＋5`); }
+    if (kind === 'l') say(s, `${who}はメダルを${medals(s, me, -2)}枚おとした`);
+    if (kind === 'i') giveItem(s, me);
+    if (kind === 'f') { say(s, `${who}は3マス進む`); move(s, me, 3); }
+    if (kind === 'b') { say(s, `${who}は2マスもどる`); move(s, me, -2); }
+    if (kind === 'r') { p.rest = true; say(s, `${who}は次の番をお休み`); }
+    if (kind === 'e') happening(s);
+    if (kind === '?') {
+      s.found[mapOf(s).secrets.findIndex((r) => r.entry === p.i)] = true;
+      say(s, `${who}がかくし道を見つけた！`);
+      s.phase = 'choose';
+      return;
+    }
+    advance(s);
+  }
+
+  function begin(s, phase) {
+    if (s.phase !== phase) throw new Error('いまはできません');
+    s.anim = [];
+    s.dice = [];
+  }
+  function go(s, dice) {
+    s.dice = dice;
+    const n = dice.reduce((a, b) => a + b, 0);
+    say(s, `${nameOf(s, s.turn)}は${n}マス進んだ`);
+    move(s, s.turn, n, true);
+    land(s);
+  }
+  function roll(s) {
+    begin(s, 'roll');
+    const die = () => 1 + Math.floor(rand(s) * 6);
+    go(s, s.double ? [die(), die()] : [die()]);
+  }
+  function choose(s, takeSecret) {
+    begin(s, 'choose');
+    s.players[s.turn].secret = !!takeSecret;
+    say(s, `${nameOf(s, s.turn)}は次に${takeSecret ? 'かくし道' : 'いつもの道'}を進む`);
+    advance(s);
+  }
+
+  /** アイテムを向けられる相手 */
+  function targets(s, id) {
+    if (!ITEMS[id].target) return [];
+    return active(s).filter((i) => {
+      if (i === s.turn) return false;
+      return id === 'rope' ? progress(s, s.players[i]) > 0 : s.players[i].medals > 0;
+    });
+  }
+  function canUse(s, id) {
+    return s.phase === 'roll' && !s.used && s.players[s.turn].items.includes(id) &&
+      !ITEMS[id].passive && (!ITEMS[id].target || targets(s, id).length > 0);
+  }
+  function useItem(s, id, { target, value } = {}) {
+    if (!Object.hasOwn(ITEMS, id) || !canUse(s, id)) throw new Error('そのアイテムは使えません');
+    if (ITEMS[id].target && !targets(s, id).includes(target)) throw new Error('相手をえらんでください');
+    if (id === 'aim' && !(Number.isInteger(value) && value >= 1 && value <= 6)) throw new Error('数をえらんでください');
+    begin(s, 'roll');
+    const me = s.players[s.turn];
+    me.items.splice(me.items.indexOf(id), 1);
+    s.used = true;
+    say(s, `${nameOf(s, s.turn)}が「${ITEMS[id].name}」を使った`);
+    if (id === 'double') s.double = true;
+    if (id === 'aim') return go(s, [value]);
+    if (!ITEMS[id].target) return;
+    const foe = s.players[target];
+    const g = foe.items.indexOf('guard');
+    if (g >= 0) {
+      foe.items.splice(g, 1);
+      say(s, `${nameOf(s, target)}は「${ITEMS.guard.name}」でふせいだ！`);
+    } else if (id === 'rope') {
+      move(s, target, -3);
+      say(s, `${nameOf(s, target)}は3マスもどった`);
+    } else {
+      const n = medals(s, target, -3);
+      medals(s, s.turn, n);
+      say(s, `${nameOf(s, target)}からメダルを${n}枚もらった`);
+    }
+  }
+
+  const WORTH = { G: 10, M: 6, '?': 5, m: 4, i: 4, f: 3, e: 2, '.': 1, l: 0, b: -1, r: -2 };
+  /** CPUの一手 */
+  function cpuMove(s) {
+    const smart = s.seats[s.turn].level !== 'easy';
+    if (s.phase === 'choose') return { type: 'choose', yes: smart || rand(s) < 0.5 };
+    const usable = [...new Set(s.players[s.turn].items)].filter((id) => canUse(s, id));
+    if (!usable.length || (!smart && rand(s) < 0.6)) return { type: 'roll' };
+    const id = smart ? ['aim', 'magnet', 'rope', 'double'].find((x) => usable.includes(x)) : pick(s, usable);
+    const by = id === 'rope' ? (i) => distance(s, s.players[i]) : (i) => s.players[i].medals;
+    const foes = targets(s, id).sort((a, b) => by(b) - by(a));
+    const worth = (value) => {
+      const p = { ...s.players[s.turn] };
+      for (let k = 0; k < value && !(p.path < 0 && p.i >= last(s)); k++) stepOn(s, p);
+      return WORTH[kindAt(s, p)] + value / 10;
+    };
+    const value = smart ? [1, 2, 3, 4, 5, 6].sort((a, b) => worth(b) - worth(a))[0] : 1 + Math.floor(rand(s) * 6);
+    return { type: 'item', id, target: smart ? foes[0] : foes.length ? pick(s, foes) : undefined, value };
+  }
+
+  FGP.sugoroku = { MAPS, ITEMS, ITEM_MAX, GOAL_BONUS, LAP_BONUS, create, kindAt, cellAt, progress, roll, choose, targets, canUse, useItem, cpuMove };
+})(globalThis);
+</script>
+<script>
+/* すごろくバトルの画面。隠す情報がないので、全員で盤面を見ながら遊ぶ。 */
+(function (root) {
+  const FGP = root.FGP;
+  const S = FGP.sugoroku;
+  const { h, avatar, faceSvg, ask } = FGP.ui;
+  const CELL = 120;
+  const RING = ['#dc4437', '#2171bd', '#2c8f55', '#8a4fb0'];
+  const INK = '#22304a';
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /* ---------- 絵 ---------- */
+  const stroke = `fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"`;
+  const medal = '<circle cx="30" cy="30" r="22" fill="#f3b61f" stroke="#b97d08" stroke-width="4"/><path d="M30 17l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fffdf7"/>';
+  // 60×60 の枠に描いたアイコン
+  const ICON = {
+    m: medal,
+    M: `<path d="M8 28q0-16 22-16t22 16v22H8z" fill="#b8692c" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M8 30h44" stroke="${INK}" stroke-width="4"/><circle cx="30" cy="32" r="7" fill="#f3b61f" stroke="${INK}" stroke-width="3"/>`,
+    l: `<g opacity=".55">${medal}</g><path d="M12 48 48 12" stroke="#dc4437" stroke-width="7" stroke-linecap="round"/>`,
+    i: `<path d="M10 28h40v24H10zM6 17h48v11H6zM30 17v35M30 17c-13-1-14-12-6-12 4 0 6 6 6 12 0-6 2-12 6-12 8 0 7 11-6 12" ${stroke} stroke-width="5"/>`,
+    f: `<path d="M10 14 26 30 10 46M32 14 48 30 32 46" ${stroke}/>`,
+    b: `<path d="M50 14 34 30 50 46M28 14 12 30 28 46" ${stroke}/>`,
+    r: `<path d="M36 8A23 23 0 1 0 52 40 19 19 0 0 1 36 8Z" fill="${INK}"/>`,
+    e: `<path d="M30 8v26" ${stroke} stroke-width="10"/><circle cx="30" cy="50" r="6" fill="${INK}"/>`,
+    '?': `<path d="M18 20a12 12 0 1 1 17 11q-5 3-5 8" ${stroke} stroke-width="8"/><circle cx="30" cy="52" r="5.5" fill="${INK}"/>`,
+    S: `<path d="M16 54V8l30 11-30 11" ${stroke} fill="#6cbd6e"/>`,
+    G: `<path d="M14 54V8h34v24H14" ${stroke} fill="#fffdf7" stroke-width="5"/><path d="M14 8h11v12H14zM37 8h11v12H37zM25 20h12v12H25z" fill="${INK}"/>`,
+  };
+  const LABEL = { S: 'スタート', G: 'ゴール', '.': '', m: 'メダル＋3', M: 'たから＋5', l: 'メダル−2', i: 'アイテム', f: '3すすむ', b: '2もどる', r: '1回休み', e: 'ハプニング', '?': 'なぞ' };
+  const FILL = { S: '#d5efc9', G: '#ffd9d2', '.': '#fffdf7', m: '#fff0c2', M: '#ffe08a', l: '#f1ded6', i: '#d9ecfb', f: '#d5efc9', b: '#f8d8d3', r: '#dfe0ee', e: '#eadcf5', '?': '#cfeae4' };
+
+  const PIPS = { 1: [[30, 30]], 2: [[17, 17], [43, 43]], 3: [[16, 16], [30, 30], [44, 44]], 4: [[17, 17], [43, 17], [17, 43], [43, 43]], 5: [[16, 16], [44, 16], [30, 30], [16, 44], [44, 44]], 6: [[17, 14], [43, 14], [17, 30], [43, 30], [17, 46], [43, 46]] };
+  const dieSvg = (n) => `<svg viewBox="0 0 60 60"><rect x="2" y="2" width="56" height="56" rx="13" fill="#fffdf7" stroke="${INK}" stroke-width="3"/>${PIPS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${n === 1 ? 9 : 5.5}" fill="${n === 1 ? '#dc4437' : INK}"/>`).join('')}</svg>`;
+  const die = (n, cls = '') => h('span', { class: 'sg-die ' + cls, role: 'img', 'aria-label': `サイコロの目は${n}`, svg: dieSvg(n) });
+
+  const ITEM_ICON = {
+    double: `<svg viewBox="0 0 60 60"><g transform="translate(1 12) scale(.62)">${dieSvg(5)}</g><g transform="translate(24 2) scale(.58)">${dieSvg(3)}</g></svg>`
+      .replace(/<svg viewBox="0 0 60 60"><rect/g, '<svg width="60" height="60" viewBox="0 0 60 60"><rect'),
+    aim: `<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="#fffdf7" stroke="${INK}" stroke-width="5"/><circle cx="30" cy="30" r="9" fill="#dc4437"/><path d="M30 2v14M30 44v14M2 30h14M44 30h14" ${stroke} stroke-width="5"/></svg>`,
+    rope: `<svg viewBox="0 0 60 60"><path d="M8 52q18-4 20-20" ${stroke} stroke="#b8692c" stroke-width="8"/><ellipse cx="36" cy="21" rx="17" ry="13" fill="none" stroke="#b8692c" stroke-width="8"/></svg>`,
+    magnet: `<svg viewBox="0 0 60 60"><path d="M15 10v20a15 15 0 0 0 30 0V10" fill="none" stroke="#dc4437" stroke-width="13"/><path d="M15 6v9M45 6v9" stroke="${INK}" stroke-width="13"/></svg>`,
+    guard: `<svg viewBox="0 0 60 60"><path d="M5 32a25 25 0 0 1 50 0q-8-7-16 0-9-7-18 0-8-7-16 0Z" fill="#2171bd" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M30 32v16q0 8-9 6" ${stroke} stroke-width="5"/></svg>`,
+  };
+  const itemIcon = (id) => h('span', { class: 'sg-item', role: 'img', 'aria-label': S.ITEMS[id].name, svg: ITEM_ICON[id] });
+  const icon = (k) => h('span', { class: 'sg-item', 'aria-hidden': 'true', svg: `<svg viewBox="0 0 60 60">${ICON[k]}</svg>` });
+
+  function showRules() {
+    const li = (pic, text) => h('li', {}, pic, h('span', {}, text));
+    return ask({
+      title: '遊びかた',
+      body: [
+        h('p', {}, `サイコロをふって進み、メダルを集めます。1人をのぞいて全員がゴールしたら終わり。メダルがいちばん多い人の勝ち！ 早くゴールするとボーナスがもらえます（1番＋${S.GOAL_BONUS[0]}、2番＋${S.GOAL_BONUS[1]}、3番＋${S.GOAL_BONUS[2]}）。`),
+        h('p', {}, 'アイテムは3つまで持てて、サイコロをふる前に1つ使えます。'),
+        h('ul', { class: 'sg-rules' }, Object.entries(S.ITEMS).map(([id, x]) => li(itemIcon(id), `${x.name}：${x.desc}`))),
+        h('ul', { class: 'sg-rules' },
+          li(icon('?'), 'なぞのマス：ちょうど止まると、近道の「かくし道」が見つかる'),
+          li(icon('e'), 'ハプニング：何が起こるかはお楽しみ')),
+      ],
+      buttons: [{ label: 'とじる', class: 'main', value: true }],
+    });
+  }
+
+  /* ---------- 盤面 ---------- */
+  function buildBoard(s, tall) {
+    const m = S.MAPS[s.map];
+    // たて長の画面では、たて横を入れかえて描く
+    const at = ([x, y]) => (tall ? [y * CELL + CELL / 2, x * CELL + CELL / 2] : [x * CELL + CELL / 2, y * CELL + CELL / 2]);
+    const [w, ht] = tall ? [m.rows * CELL, m.cols * CELL] : [m.cols * CELL, m.rows * CELL];
+    const road = (cells, cls) => `<polyline class="${cls}" points="${cells.map((c) => at(c).join()).join(' ')}"/>`;
+    const square = (cell, k) => {
+      const [x, y] = at(cell);
+      return `<g transform="translate(${x} ${y})"><rect x="-50" y="-50" width="100" height="100" rx="22" fill="${FILL[k]}" stroke="${INK}" stroke-width="3"/>${ICON[k] ? `<g transform="translate(-27 -42) scale(.9)">${ICON[k]}</g>` : ''}<text y="39">${LABEL[k]}</text></g>`;
+    };
+    const secrets = m.secrets.map((r, k) => `<g class="sg-secret" data-secret="${k}">${road([m.cells[r.entry], ...r.cells, m.cells[r.exit]], 'sg-path')}${r.cells.map((c, i) => square(c, r.kinds[i])).join('')}</g>`).join('');
+    const pawns = s.seats.map((x, i) => `<g class="sg-pawn" data-pawn="${i}"><circle r="27" fill="${RING[i]}"/><svg x="-22" y="-22" width="44" height="44" viewBox="0 0 100 100"><clipPath id="sg-clip-${i}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#sg-clip-${i})">${faceSvg(x.avatar)}</g></svg></g>`).join('');
+    const el = h('div', { class: 'sg-board', svg:
+      `<svg viewBox="0 0 ${w} ${ht}" role="img" aria-label="${m.name}の盤面">${secrets}${road(m.cells, 'sg-road')}${m.cells.map((c, i) => square(c, m.main[i])).join('')}${pawns}</svg>` });
+    return { el, at };
+  }
+
+  /** ctx: { state, save(state), finish(state), quit() }  戻り値は後片づけの関数 */
+  function mount(el, ctx) {
+    const s = ctx.state;
+    let dead = false;
+    let busy = false;
+    let timer = null;
+    let tall = null;
+    let board = null;
+    let shown = s.players.map((p) => ({ path: p.path, i: p.i }));
+    const seatsEl = h('div', { class: 'sg-seats' });
+    const boardEl = h('div', { class: 'sg-boardarea' });
+    const panel = h('section', { class: 'sg-panel', 'aria-label': 'いまの番' });
+    el.replaceChildren(h('main', { class: 'sg-table ' + s.map }, seatsEl, boardEl, panel));
+
+    function layout() {
+      const now = boardEl.clientHeight > boardEl.clientWidth;
+      if (now !== tall) {
+        tall = now;
+        board = buildBoard(s, tall);
+        boardEl.replaceChildren(board.el);
+      }
+      drawPawns();
+    }
+    function drawPawns() {
+      const groups = {};
+      shown.forEach((p, i) => (groups[p.path + ':' + p.i] ||= []).push(i));
+      for (const g of Object.values(groups)) {
+        g.forEach((seat, k) => {
+          const [x, y] = board.at(S.cellAt(s, shown[seat]));
+          // 同じマスに何人かいるときは、ずらして全員の顔が見えるようにする
+          const [dx, dy] = g.length === 1 ? [0, -8] : [[-24, -24], [24, -24], [-24, 22], [24, 22]][k];
+          board.el.querySelector(`[data-pawn="${seat}"]`).style.transform = `translate(${x + dx}px, ${y + dy}px)`;
+        });
+      }
+      s.found.forEach((f, k) => board.el.querySelector(`[data-secret="${k}"]`).classList.toggle('on', f));
+    }
+
+    function drawSeats() {
+      seatsEl.replaceChildren(...s.seats.map((x, i) => {
+        const p = s.players[i];
+        const now = !busy && i === s.turn && s.phase !== 'over';
+        const note = p.goal ? `${p.goal}番目にゴール` : p.rest ? '次はお休み' : s.laps > 1 ? `${p.lap}周目` : '';
+        return h('div', { class: 'sg-seat ' + (now ? 'now' : ''), style: `--ring:${RING[i]}`, 'aria-current': now ? 'true' : null },
+          avatar(x.avatar, 'sm'),
+          h('div', { class: 'who' }, h('b', {}, x.name), h('small', {}, note || ' ')),
+          h('div', { class: 'have' },
+            h('span', { class: 'medals', 'aria-label': `メダル${p.medals}枚` }, icon('m'), String(p.medals)),
+            h('span', { class: 'items' }, p.items.map(itemIcon))));
+      }), h('button', { class: 'btn sg-quit', onclick: menu }, 'メニュー'));
+    }
+
+    const news = () => h('div', { class: 'sg-news', 'aria-live': 'polite' }, s.log.length
+      ? s.log.slice(-3).map((x) => h('p', {}, x)) : h('p', {}, `${s.seats[s.turn].name}からスタート！`));
+
+    function drawPanel() {
+      const seat = s.seats[s.turn];
+      const btn = (label, cls, onclick) => h('button', { class: 'btn ' + cls, onclick }, label);
+      let head;
+      let actions = [];
+      if (s.phase === 'over') {
+        head = `${s.seats[s.ranking[0].seat].name}の勝ち！`;
+        actions = [btn('結果を見る', 'main big', () => ctx.finish(s))];
+      } else if (seat.kind === 'cpu') head = `${seat.name}の番`;
+      else if (s.phase === 'choose') {
+        head = `${seat.name}、どっちへ行く？`;
+        actions = [btn('いつもの道', 'big', () => act(() => S.choose(s, false))), btn('かくし道', 'main big', () => act(() => S.choose(s, true)))];
+      } else {
+        head = `${seat.name}の番`;
+        const items = s.players[s.turn].items;
+        actions = [
+          items.some((id) => S.canUse(s, id)) && btn('アイテムを使う', 'big', pickItem),
+          btn(s.double ? 'サイコロを2こふる' : 'サイコロをふる', 'main big', () => act(() => S.roll(s))),
+        ].filter(Boolean);
+      }
+      panel.replaceChildren(
+        h('div', { class: 'sg-turn' }, h('h2', {}, head)),
+        news(), h('div', { class: 'sg-actions' }, actions));
+    }
+
+    async function pickItem() {
+      if (busy) return;
+      const list = (rows) => (done) => h('div', { class: 'sg-choices' }, rows.map((r) =>
+        h('button', { disabled: r.off, onclick: () => done(r.value) }, r.pic, h('span', {}, h('b', {}, r.name), r.note && h('small', {}, r.note)))));
+      const cancel = [{ label: 'やめる', value: null }];
+      const id = await ask({ title: 'どれを使う？', buttons: cancel, body: list(s.players[s.turn].items.map((x) => ({
+        value: x, off: !S.canUse(s, x), pic: itemIcon(x), name: S.ITEMS[x].name, note: S.ITEMS[x].desc }))) });
+      if (id === null || dead) return;
+      const arg = {};
+      if (S.ITEMS[id].target) {
+        arg.target = await ask({ title: `「${S.ITEMS[id].name}」をだれに使う？`, buttons: cancel, body: list(S.targets(s, id).map((i) => ({
+          value: i, pic: avatar(s.seats[i].avatar, 'sm'), name: s.seats[i].name, note: `メダル${s.players[i].medals}枚` }))) });
+        if (arg.target === null || dead) return;
+      }
+      if (id === 'aim') {
+        arg.value = await ask({ title: 'いくつ進む？', buttons: cancel, body: (done) => h('div', { class: 'sg-numbers' },
+          [1, 2, 3, 4, 5, 6].map((n) => h('button', { 'aria-label': String(n), onclick: () => done(n) }, die(n)))) });
+        if (arg.value === null || dead) return;
+      }
+      act(() => S.useItem(s, id, arg));
+    }
+
+    /** ルールを1手進めて保存し、そのあとで動きを見せる */
+    async function act(fn) {
+      if (busy || dead) return;
+      const mover = s.turn;
+      const useDouble = s.double;
+      fn();
+      ctx.save(s);
+      busy = true;
+      if (s.dice.length) {
+        const box = h('div', { class: 'sg-dice' });
+        panel.replaceChildren(h('div', { class: 'sg-turn' }, h('h2', {}, `${s.seats[mover].name}のサイコロ`), box), h('div', { class: 'sg-news' }), h('div', { class: 'sg-actions' }));
+        for (let k = 0; k < 7 && !dead; k++) {
+          box.replaceChildren(...(useDouble ? [0, 1] : [0]).map((j) => die(((k * 2 + j * 3) % 6) + 1, 'rolling')));
+          await wait(75);
+        }
+        box.replaceChildren(...s.dice.map((n) => die(n)));
+        await wait(350);
+      } else panel.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      for (const { seat, path, i } of s.anim) {
+        if (dead) return;
+        shown[seat] = { path, i };
+        drawPawns();
+        await wait(230);
+      }
+      if (dead) return;
+      busy = false;
+      render();
+    }
+
+    function render() {
+      shown = s.players.map((p) => ({ path: p.path, i: p.i }));
+      drawSeats();
+      drawPanel();
+      layout();
+      clearTimeout(timer);
+      if (s.phase !== 'over' && s.seats[s.turn].kind === 'cpu') {
+        timer = setTimeout(() => {
+          const m = S.cpuMove(s);
+          act(() => (m.type === 'item' ? S.useItem(s, m.id, m) : m.type === 'choose' ? S.choose(s, m.yes) : S.roll(s)));
+        }, 1400);
+      }
+    }
+
+    async function menu() {
+      const a = await ask({
+        title: 'メニュー', body: h('p', {}, 'ホームに戻っても、この対戦はつづきから遊べます。'),
+        buttons: [{ label: 'ホームへ', value: 'quit' }, { label: '遊びかた', value: 'rules' }, { label: 'ゲームにもどる', class: 'main', value: 'back' }],
+      });
+      if (dead) return;
+      if (a === 'rules') showRules();
+      if (a === 'quit') {
+        // 決着の直後ならもう保存ずみなので、結果画面へ進む
+        if (s.phase === 'over') ctx.finish(s);
+        else ctx.quit();
+      }
+    }
+
+    const watch = new ResizeObserver(() => { if (!dead) layout(); });
+    render();
+    watch.observe(boardEl);
+    return () => { dead = true; clearTimeout(timer); watch.disconnect(); };
+  }
+
+  FGP.games.register({
+    ...FGP.games.get('sugoroku'), minSeats: 2, maxSeats: 4,
+    create: S.create, mount, showRules,
+    options: [
+      { key: 'map', label: 'マップ', value: 'lawn', choices: Object.entries(S.MAPS).map(([id, m]) => [id, m.name]) },
+      { key: 'laps', label: 'ゲームの長さ', value: 2, choices: [[1, 'みじかめ・1周'], [2, 'ふつう・2周']] },
+    ],
+    resultText: (r) => `メダル${r.medals}枚${r.goal ? `・${r.goal}番目にゴール` : ''}`,
+    /** ホーム画面用の絵 */
+    art: () => {
+      const sq = (x, y, k) => `<g transform="translate(${x} ${y})"><rect x="-32" y="-32" width="64" height="64" rx="15" fill="${FILL[k]}" stroke="${INK}" stroke-width="3"/><g transform="translate(-20 -20) scale(.67)">${ICON[k]}</g></g>`;
+      return h('div', { class: 'sg-art', 'aria-hidden': 'true', svg:
+        `<svg viewBox="0 0 380 164"><polyline points="40,122 116,122 192,122 192,46 268,46 344,46" fill="none" stroke="#7fc4b4" stroke-width="20" stroke-linejoin="round"/>${sq(40, 122, 'S')}${sq(116, 122, 'i')}${sq(192, 122, 'e')}${sq(192, 46, 'm')}${sq(268, 46, '?')}${sq(344, 46, 'G')}<g transform="translate(262 92) rotate(-9)"><svg width="66" height="66" viewBox="0 0 60 60">${dieSvg(5)}</svg></g></svg>` });
+    },
+  });
+})(globalThis);
+</script>
+<script>
+/* 共通の画面（ホーム・対戦準備・結果・プレイヤー）と画面の切りかえ */
+(function (root) {
+  const FGP = root.FGP;
+  const { h, avatar, ask, toast } = FGP.ui;
+  const { store, save, progress, games } = FGP;
+  const app = document.getElementById('app');
+  const MAX_PLAYERS = 12;
+  let cleanup = null;
+  let setup = null;
+
+  function show(...nodes) {
+    if (cleanup) cleanup();
+    cleanup = null;
+    app.replaceChildren(...nodes);
+    root.scrollTo(0, 0);
+  }
+  const back = (label, fn) => h('button', { class: 'btn', onclick: fn }, label);
+  const day = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const statsOf = (p, id) => p.stats[id] || { plays: 0, wins: 0, streak: 0, bestStreak: 0 };
+
+  function personInfo(p) {
+    const lv = progress.levelInfo(p.xp);
+    return h('div', { class: 'who' }, h('strong', {}, p.name),
+      h('small', {}, `レベル${lv.level}・${p.coins}コイン`), h('small', {}, p.title || '称号なし'),
+      h('div', { class: 'meter', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round((lv.current / lv.need) * 100)}%` })));
+  }
+
+  /* ---------- ホーム ---------- */
+  function home() {
+    const m = store.match();
+    const canResume = !!(m && m.v === 1 && games.get(m.gameId)?.mount && m.phase !== 'over');
+    const playable = games.all().filter((g) => g.mount);
+    show(h('main', { class: 'page' },
+      h('header', { class: 'bar' }, h('h1', {}, 'ファミリーゲームパーク')),
+      h('div', { class: 'heroes' }, playable.map((g) => {
+        const resume = canResume && m.gameId === g.id;
+        return h('section', { class: 'hero' }, h('div', { class: 'art' }, g.art()),
+          h('h2', {}, g.name), h('p', {}, g.blurb),
+          h('div', { class: 'row' },
+            resume && h('button', { class: 'btn main', onclick: () => play(m) }, 'つづきから'),
+            h('button', { class: 'btn ' + (resume ? '' : 'main'), 'aria-label': `${g.name}を${resume ? '新しく' : ''}遊ぶ`, onclick: () => prepare(g.id) }, resume ? '新しく遊ぶ' : '遊ぶ'),
+            h('button', { class: 'btn', 'aria-label': `${g.name}の遊びかた`, onclick: g.showRules }, '遊びかた')));
+      })),
+      h('section', { class: 'section' }, h('h2', {}, 'プレイヤー'),
+        h('div', { class: 'people' }, store.players().map((p) =>
+          h('button', { class: 'person', onclick: () => detail(p.id) }, avatar(p.avatar), personInfo(p)))),
+        h('div', { class: 'row' },
+          store.players().length < MAX_PLAYERS && h('button', { class: 'btn', onclick: addPlayer }, 'プレイヤーを追加'),
+          h('button', { class: 'btn', onclick: importFile }, 'セーブデータを読み込む'),
+          h('button', { class: 'btn', onclick: dataMenu }, 'データの管理'))),
+      h('section', { class: 'section' }, h('h2', {}, 'これから増えるゲーム'),
+        h('ul', { class: 'soon' }, games.all().filter((x) => !x.mount).map((x) =>
+          h('li', {}, h('b', {}, x.name), h('span', { class: 'muted' }, '開発中')))))));
+  }
+
+  /* ---------- 対戦準備 ---------- */
+  function prepare(gameId) {
+    const game = games.get(gameId);
+    const people = store.players();
+    if (!setup) setup = { ids: people.slice(0, 3).map((p) => p.id), cpu: 0, level: 'normal', options: {} };
+    setup.ids = setup.ids.filter((id) => store.player(id)).slice(0, game.maxSeats);
+    // ゲームごとの設定は、前に選んだものを覚えておく
+    const options = (setup.options[gameId] = setup.options[gameId] || Object.fromEntries(game.options.map((o) => [o.key, o.value])));
+    const render = () => {
+      const n = setup.ids.length;
+      setup.cpu = Math.min(setup.cpu, game.maxSeats - n);
+      const total = n + setup.cpu;
+      const seg = (target, key, choices, off = () => false) => h('div', { class: 'seg' }, choices.map(([v, label]) =>
+        h('button', { 'aria-pressed': String(target[key] === v), disabled: off(v), onclick: () => { target[key] = v; render(); } }, label)));
+      const ready = n >= 1 && total >= game.minSeats;
+      show(h('main', { class: 'page' },
+        h('header', { class: 'bar' }, back('もどる', home), h('h1', {}, game.name)),
+        h('section', { class: 'section' }, h('h2', {}, 'だれが遊ぶ？（押した順に番がまわります）'),
+          h('div', { class: 'people' }, people.map((p) => {
+            const i = setup.ids.indexOf(p.id);
+            return h('button', { class: 'person ' + (i >= 0 ? 'on' : ''), 'aria-pressed': String(i >= 0), onclick: () => {
+              if (i >= 0) setup.ids.splice(i, 1);
+              else if (n < game.maxSeats) setup.ids.push(p.id);
+              else return toast(`参加できるのは${game.maxSeats}人までです`);
+              render();
+            } }, avatar(p.avatar), personInfo(p), h('span', { class: 'order' }, i >= 0 ? String(i + 1) : ''));
+          }))),
+        h('section', { class: 'options' },
+          h('div', { class: 'panel' }, h('h3', {}, 'コンピューターの人数'), seg(setup, 'cpu', [[0, 'なし'], [1, '1'], [2, '2'], [3, '3']], (v) => v + n > game.maxSeats)),
+          h('div', { class: 'panel' }, h('h3', {}, 'コンピューターの強さ'), seg(setup, 'level', [['easy', 'やさしい'], ['normal', 'ふつう']], () => !setup.cpu)),
+          game.options.map((o) => h('div', { class: 'panel' }, h('h3', {}, o.label), seg(options, o.key, o.choices)))),
+        h('div', { class: 'startbar' },
+          h('p', {}, ready ? `${total}人で対戦` : n ? 'あと1人えらぶか、コンピューターを入れてね' : '遊ぶ人をえらんでね'),
+          h('button', { class: 'btn main big', disabled: !ready, onclick: start }, 'スタート'))));
+    };
+    async function start() {
+      if (store.match()) {
+        const ok = await ask({
+          title: 'とちゅうの対戦があります', body: h('p', {}, '新しく始めると、とちゅうの対戦は消えます。'),
+          buttons: [{ label: 'やめる', value: false }, { label: '新しく始める', class: 'main', value: true }],
+        });
+        if (!ok) return;
+      }
+      const seats = setup.ids.map((id) => {
+        const p = store.player(id);
+        return { id, name: p.name, avatar: p.avatar, kind: 'human' };
+      });
+      for (let i = 1; i <= setup.cpu; i++) seats.push({ id: 'cpu-' + i, name: 'ロボ' + i, avatar: 'robot', kind: 'cpu', level: setup.level });
+      const state = game.create({ matchId: save.newId('m'), seats, ...options, seed: Math.floor(Math.random() * 2 ** 31) });
+      store.saveMatch(state);
+      play(state);
+    }
+    render();
+  }
+
+  function play(state) {
+    const box = h('div');
+    show(box);
+    cleanup = games.get(state.gameId).mount(box, {
+      state, save: (s) => { if (s.phase !== 'over') store.saveMatch(s); else settle(s); }, finish: result, quit: home,
+    });
+  }
+
+  /* ---------- 結果 ---------- */
+  const gains = new Map();
+  /** 決着した瞬間に育成データへ反映し、途中経過を消す */
+  function settle(state) {
+    const names = state.ranking.map((r) => state.seats[r.seat].name);
+    const playedAt = new Date().toISOString();
+    gains.clear();
+    for (const r of state.ranking) {
+      const p = store.player(state.seats[r.seat].id);
+      if (!p) continue;
+      const out = progress.applyResult(p, { matchId: state.matchId, gameId: state.gameId, rank: r.rank, playedAt, names });
+      if (out.gained) store.put(out.player);
+      gains.set(p.id, out.gained);
+    }
+    store.saveMatch(null);
+  }
+  function result(state) {
+    show(h('main', { class: 'page' },
+      h('header', { class: 'bar' }, h('h1', {}, '対戦の結果')),
+      h('ol', { class: 'podium' }, state.ranking.map((r) => {
+        const seat = state.seats[r.seat];
+        const g = gains.get(seat.id);
+        const extra = g ? [g.levelUp && `レベル${g.levelUp}になった！`, ...g.unlocked.map((a) => `実績「${a.name}」`)].filter(Boolean) : [];
+        return h('li', { class: r.rank === 1 ? 'first' : '' },
+          h('span', { class: 'rank' }, `${r.rank}位`), avatar(seat.avatar),
+          h('div', { class: 'who' }, h('strong', {}, seat.name), h('div', {}, games.get(state.gameId).resultText(r))),
+          g && h('div', { class: 'gain' }, `経験値＋${g.xp}　コイン＋${g.coins}`, extra.map((x) => h('small', {}, x))));
+      })),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn main big', onclick: () => prepare(state.gameId) }, 'もう一回遊ぶ'),
+        h('button', { class: 'btn big', onclick: home }, 'ホームへ'))));
+  }
+
+  /* ---------- プレイヤー ---------- */
+  function profileForm(p) {
+    let face = p?.avatar || save.AVATARS[0];
+    const input = h('input', { maxlength: 8, value: p?.name || '', autocomplete: 'off' });
+    const faces = h('div', { class: 'faces', role: 'group', 'aria-label': 'アバター' });
+    const names = { cat: 'ねこ', bear: 'くま', penguin: 'ペンギン', fox: 'きつね', rabbit: 'うさぎ', frog: 'かえる' };
+    const draw = () => faces.replaceChildren(...save.AVATARS.map((a) =>
+      h('button', { type: 'button', 'aria-label': names[a], 'aria-pressed': String(a === face), onclick: () => { face = a; draw(); } }, avatar(a))));
+    draw();
+    return ask({
+      title: p ? '名前とアバターを変える' : 'プレイヤーを追加',
+      body: [h('label', { class: 'field' }, '名前（8文字まで）', input), faces],
+      buttons: [{ label: 'やめる', value: null }, { label: '決定', class: 'main', get: () => {
+        const name = input.value.trim();
+        if (!name) { input.focus(); toast('名前を入れてね'); return undefined; }
+        return { name, avatar: face };
+      } }],
+    });
+  }
+  async function addPlayer() {
+    const v = await profileForm(null);
+    if (!v) return;
+    store.put(save.createPlayer(v));
+    home();
+  }
+
+  function detail(id) {
+    const p = store.player(id);
+    const lv = progress.levelInfo(p.xp);
+    const num = (label, v) => h('div', {}, h('dt', {}, label), h('dd', {}, String(v)));
+    show(h('main', { class: 'page' },
+      h('header', { class: 'bar' }, back('もどる', home), h('h1', {}, p.name)),
+      h('div', { class: 'panel person' }, avatar(p.avatar, 'lg'), personInfo(p),
+        h('span', { class: 'muted' }, `次のレベルまで ${lv.need - lv.current}`)),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', onclick: async () => { const v = await profileForm(p); if (v) { store.edit(id, v); detail(id); } } }, '名前とアバターを変える'),
+        h('button', { class: 'btn', onclick: () => pickTitle(p) }, '称号を変える'),
+        h('button', { class: 'btn', onclick: () => exportPlayer(p) }, 'セーブデータを書き出す'),
+        h('button', { class: 'btn danger', onclick: () => removePlayer(p) }, '削除')),
+      h('div', { class: 'detail' },
+        h('section', { class: 'panel stats' }, games.all().filter((g) => g.mount).map((g) => {
+          const s = statsOf(p, g.id);
+          return [h('h2', {}, g.name), h('dl', { class: 'numbers' }, num('対戦', s.plays), num('勝ち', s.wins), num('連勝中', s.streak), num('最高連勝', s.bestStreak))];
+        })),
+        h('section', { class: 'panel' }, h('h2', {}, '実績'),
+          h('ul', { class: 'list' }, progress.ACHIEVEMENTS.map((a) => h('li', { class: p.achievements[a.id] ? '' : 'off' },
+            h('span', {}, `${a.name}（${a.desc}）`), h('span', {}, p.achievements[a.id] ? day(p.achievements[a.id]) + ' 達成' : 'まだ'))))),
+        h('section', { class: 'panel' }, h('h2', {}, '最近の対戦'),
+          p.history.length ? h('ul', { class: 'list' }, p.history.slice(0, 8).map((x) =>
+            h('li', {}, h('span', {}, `${day(x.playedAt)}　${x.names.join('・')}`, h('small', { class: 'muted' }, games.get(x.gameId)?.name || 'ほかのゲーム')), h('b', {}, `${x.rank}位`)))) : h('p', { class: 'muted' }, 'まだ対戦していません')))));
+  }
+  async function pickTitle(p) {
+    const own = progress.ACHIEVEMENTS.filter((a) => p.achievements[a.id]);
+    if (!own.length) return toast('実績を達成すると称号がもらえます');
+    const t = await ask({ title: '称号をえらぶ', buttons: own.map((a) => ({ label: a.title, value: a.title, class: a.title === p.title ? 'main' : '' })) });
+    if (t) { store.edit(p.id, { title: t }); detail(p.id); }
+  }
+  async function removePlayer(p) {
+    const ok = await ask({ title: `${p.name}を削除しますか？`, body: h('p', {}, '必要なら先にセーブデータを書き出してください。'),
+      buttons: [{ label: 'やめる', value: false }, { label: '削除する', class: 'danger', value: true }] });
+    if (ok) { store.remove(p.id); home(); }
+  }
+
+  /* ---------- セーブデータ ---------- */
+  function exportPlayer(p) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(save.toFile(p), null, 2)], { type: 'application/json' }));
+    const a = h('a', { href: url, download: save.fileName(p) });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  function importFile() {
+    const input = h('input', { type: 'file', accept: '.json,application/json', multiple: true, hidden: true });
+    input.addEventListener('change', async () => {
+      const files = [...input.files];
+      input.remove();
+      for (const f of files) {
+        try {
+          if (f.size > 500000) throw new Error('ファイルが大きすぎます');
+          await importPlayer(save.parseFile(await f.text()));
+        } catch (e) {
+          await ask({ title: '読み込めませんでした', body: h('p', {}, `${f.name}：${e.message}`), buttons: [{ label: 'とじる', class: 'main', value: true }] });
+        }
+      }
+      home();
+    });
+    document.body.append(input);
+    input.click();
+  }
+  async function importPlayer(p) {
+    const local = store.player(p.id);
+    const state = save.compare(local, p);
+    if (state === 'new') {
+      if (store.players().length >= MAX_PLAYERS) throw new Error(`登録できるのは${MAX_PLAYERS}人までです`);
+      store.put(p);
+      return toast(`${p.name}を追加しました`);
+    }
+    if (state === 'same') return toast(`${p.name}のデータは、この端末と同じです`);
+    if (state === 'older') throw new Error(`${local.name}は、この端末のデータのほうが新しいので上書きしませんでした`);
+    const line = (label, x) => h('p', {}, `${label}：${x.name}　レベル${progress.levelInfo(x.xp).level}・${progress.totals(x).plays}戦（${new Date(x.updatedAt).toLocaleString('ja-JP')}）`);
+    const ok = await ask({
+      title: state === 'newer' ? '新しいデータに更新しますか？' : '別々に遊んだデータです',
+      body: [line('この端末', local), line('ファイル', p),
+        state === 'diverged' && h('p', {}, '入れかえると、この端末だけで遊んだ記録はなくなります。')],
+      buttons: [{ label: 'この端末のまま', value: false }, { label: 'ファイルに入れかえる', class: 'main', value: true }],
+    });
+    if (ok) store.replaceWithBackup(p);
+  }
+  async function dataMenu() {
+    const a = await ask({
+      title: 'データの管理',
+      body: h('p', {}, 'データはこの端末のブラウザの中だけに保存されます。入れかえや削除の直前の状態は、1回分だけバックアップされます。'),
+      buttons: [
+        { label: 'とじる', value: null },
+        ...(store.hasBackup() ? [{ label: 'バックアップに戻す', value: 'restore' }] : []),
+        { label: 'デモデータに戻す', class: 'danger', value: 'demo' }],
+    });
+    if (!a) return;
+    const ok = await ask({
+      title: a === 'demo' ? 'デモデータに戻しますか？' : 'バックアップに戻しますか？',
+      body: h('p', {}, 'いまの全員のデータと入れかわります。'),
+      buttons: [{ label: 'やめる', value: false }, { label: '戻す', class: 'main', value: true }],
+    });
+    if (!ok) return;
+    try {
+      if (a === 'demo') store.resetToDemo();
+      else store.restoreBackup();
+      setup = null;
+    } catch { toast('バックアップを読めませんでした'); }
+    home();
+  }
+
+  const status = store.init();
+  home();
+  if (status === 'broken') toast('保存データを読めなかったため、デモデータで始めました');
+  else if (!store.isPersistent()) toast('この端末ではデータを保存できません（プライベートモードなど）');
+})(globalThis);
+</script>
+<script>
+/* 通信が切れて一部のファイルを読めなかったときに、真っ白な画面で止まらないようにする */
+if (!document.getElementById('app').firstChild) {
+  document.getElementById('app').innerHTML = '<main class="page"><h1>うまく読み込めませんでした</h1><p><button class="btn main big" onclick="location.reload()">もう一度読み込む</button></p></main>';
+}
+</script>
+</body>
+</html>
