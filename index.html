@@ -506,6 +506,58 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 </style>
 <style>
+/* ビリヤード。ほかのゲームに影響しないよう、名前はすべて bl- で始める */
+.bl-table { background: #f2cfa6 radial-gradient(rgb(255 255 255 / .35) 3px, transparent 3.6px) 0 0 / 34px 34px; }
+.bl-table.bumper { background-color: #f4b9c6; }
+.bl-points { font-size: 21px; font-weight: 700; flex: none; font-variant-numeric: tabular-nums; }
+.bl-middle { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.bl-middle:active { cursor: grabbing; }
+.bl-board { border-radius: 28px; }
+.bl-board > svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.bl-line { stroke: #fff; stroke-width: 6; stroke-dasharray: 2 15; stroke-linecap: round; fill: none; }
+.bl-next { stroke: #ffe27a; stroke-width: 7; stroke-linecap: round; fill: none; }
+.bl-ghost { fill: rgb(255 255 255 / .25); stroke: #fff; stroke-width: 3; }
+.bl-ghost.bad { stroke: #ff6a5c; stroke-width: 6; }
+.sink .bl-ball { animation: bl-sink .35s ease-in forwards; }
+@keyframes bl-sink { to { transform: scale(.1); opacity: 0; } }
+.bl-pop { font-size: 48px; font-weight: 700; fill: #fff; stroke: var(--ink); stroke-width: 9; paint-order: stroke; stroke-linejoin: round; animation: bl-pop 1.2s ease-out forwards; }
+@keyframes bl-pop { 0% { opacity: 0; transform: translateY(16px); } 20%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
+.bl-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; display: grid; justify-items: center; background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 22px; padding: 12px 28px; font-size: 19px; font-weight: 700; white-space: nowrap; animation: bl-note .2s ease-out; }
+.bl-note b { font-size: 42px; line-height: 1.3; }
+@keyframes bl-note { from { transform: translate(-50%, -30%) scale(.7); opacity: 0; } }
+
+.bl-panel { background: var(--paper); border-radius: 26px 26px 0 0; padding: 12px 22px max(12px, env(safe-area-inset-bottom)); min-height: 92px; display: flex; align-items: center; justify-content: space-between; gap: 6px 24px; flex-wrap: wrap; }
+.bl-panel h2 { font-size: 21px; }
+.bl-panel small { font-size: 13px; color: var(--ink-soft); }
+.bl-gauge { flex: 1 1 200px; max-width: 420px; }
+.bl-gauge p { font-weight: 700; margin: 0 0 4px; min-height: 1.5em; }
+.bl-bar { height: 18px; border-radius: 9px; background: #e3e0d6; overflow: hidden; }
+.bl-bar i { display: block; height: 100%; background: var(--yellow); transform: scaleX(0); transform-origin: left; }
+.bl-bar i.hot { background: var(--red); }
+.bl-last { flex: 0 1 220px; margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+.bl-how { margin: 12px 0; max-width: 300px; }
+.bl-how svg, .bl-art svg, .bl-pic svg { display: block; width: 100%; }
+.bl-pic { width: 46px; flex: none; }
+.bl-rules { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; font-size: 15px; }
+.bl-rules li { display: flex; gap: 12px; align-items: center; }
+.bl-rules b { display: block; }
+.bl-art { width: 280px; max-width: 100%; }
+@media (max-width: 640px) {
+  .bl-points { font-size: 17px; }
+  .bl-panel { padding: 8px 14px max(8px, env(safe-area-inset-bottom)); }
+  .bl-panel h2 { font-size: 17px; }
+  .bl-gauge { flex-basis: 170px; font-size: 14px; }
+  .bl-last { flex-basis: 100%; font-size: 13px; }
+}
+/* 縦向きのタブレットで4人のとき、名前が切れないように点数を下へ */
+@media (min-width: 641px) and (max-width: 860px) {
+  .bl-table .seat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; }
+  .bl-table .seat .avatar { grid-row: 1 / 3; }
+  .bl-points { grid-column: 2; line-height: 1.2; }
+}
+</style>
+<style>
 /* おみせの画面 */
 .purse { background: var(--yellow); border-radius: 14px; padding: 9px 18px; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .goods { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; }
@@ -584,6 +636,7 @@ button { cursor: pointer; touch-action: manipulation; }
     ['memory', '神経衰弱', '同じ絵柄をみつけて集める'],
     ['territory', '陣取りゲーム', 'マスを取りあって広さをきそう'],
     ['numbers', '数字パズル対決', '数字をつなげて10をつくろう'],
+    ['billiards', 'ビリヤード', '引っぱって打って、玉を穴に落とそう'],
     ['quiz', 'クイズバトル', '3択クイズで得点をきそう'],
   ].forEach(([id, name, blurb]) => FGP.games.register({ id, name, blurb }));
 })(globalThis);
@@ -626,6 +679,7 @@ button { cursor: pointer; touch-action: manipulation; }
     { id: 'sugoroku-5', name: 'すごろくで5勝', desc: 'すごろくで5回勝つ', title: 'サイコロ名人', test: (t, s) => (s.sugoroku?.wins || 0) >= 5 },
     { id: 'memory-5', name: '神経衰弱で5勝', desc: '神経衰弱で5回勝つ', title: '記憶の達人', test: (t, s) => (s.memory?.wins || 0) >= 5 },
     { id: 'numbers-5', name: '数字パズルで5勝', desc: '数字パズルで5回勝つ', title: '計算の達人', test: (t, s) => (s.numbers?.wins || 0) >= 5 },
+    { id: 'billiards-5', name: 'ビリヤードで5勝', desc: 'ビリヤードで5回勝つ', title: 'ショットの名人', test: (t, s) => (s.billiards?.wins || 0) >= 5 },
     { id: 'wins-50', name: '50勝達成', desc: '50回勝つ', title: 'ゲームパークの王者', test: (t) => t.wins >= 50 },
   ];
 
@@ -1073,7 +1127,7 @@ button { cursor: pointer; touch-action: manipulation; }
     const pair = (id) => (p.stats[id] ? `${p.stats[id].wins}/${p.stats[id].plays}` : '');
     return {
       id: p.id, rev: link.revs[p.id] || 0, name: p.name, lv: progress.levelInfo(p.xp).level, coins: p.coins,
-      card: pair('colorCard'), sugoroku: pair('sugoroku'), memory: pair('memory'), numbers: pair('numbers'), data: JSON.stringify(save.toFile(p)),
+      card: pair('colorCard'), sugoroku: pair('sugoroku'), memory: pair('memory'), numbers: pair('numbers'), billiards: pair('billiards'), data: JSON.stringify(save.toFile(p)),
     };
   };
   function read(row) {
@@ -3315,6 +3369,612 @@ button { cursor: pointer; touch-action: manipulation; }
     /** ホーム画面用の絵 */
     art: () => h('div', { class: 'np-art', 'aria-hidden': 'true' },
       [[5, 'on'], [2, 'on'], [6], [0, '', 'wild'], [1], [3, 'on'], [4, '', 'bomb'], [6]].map(([n, on, k]) => h('span', { class: 'np-tile ' + (on || '') }, block(n, k || '')))),
+  });
+})(globalThis);
+</script>
+<script>
+/* ビリヤードのルールと玉の動き。画面に依存せず、状態はそのままJSONにできる。
+   台は横1000×縦500。落とした玉の数字が点になり、全員が同じ回数だけ遊ぶ。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const W = 1000, H = 500;
+  const R = 22; // 玉の半径
+  const BR = 30; // はねる柱の半径
+  const START = [250, 250]; // 白い玉のはじめの場所
+  const STAGES = {
+    plain: { name: 'ふつうの台', bumpers: [] },
+    bumper: { name: 'はねる台', bumpers: [[480, 120], [480, 380], [890, 250]] },
+  };
+  const POCKETS = { big: { name: '大きい', corner: 56, side: 48 }, normal: { name: 'ふつう', corner: 44, side: 37 } };
+  const TURNS = [5, 8];
+  const SHOTS_MAX = 3; // 落とすと続けて打てる。1回の番に打てるのはここまで
+  const RACK = [1, 2, 1, 3, 5, 2, 1, 2, 3, 1]; // 手前から1・2・3・4こずつならべる
+  const bonus = (n) => (n > 1 ? 2 * (n - 1) : 0); // 1打で2こ以上落としたときのおまけ
+
+  const FPS = 60;
+  const MAX_SPEED = 1900;
+  const SLOW = 170, DRAG = 0.55; // 転がるうちに遅くなる強さ
+  const WALL = 0.8, BALL = 0.96, BUMP = 1.15; // はね返りの強さ
+  const STEP = 1; // 1度に動かす長さの上限。小さいほど、ねらいの線と合う
+  const STEP_THINK = 5; // CPUが頭の中で打つときは、あらくしてすばやく済ませる
+  const FRAMES_MAX = 15 * FPS;
+
+  /* 乱数の種を状態に持たせ、途中保存しても同じ続きになるようにする */
+  function rand(s) {
+    s.seed = (s.seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const len = (x, y) => Math.sqrt(x * x + y * y); // Math.hypot は遅いので、何度も使う所はこちら
+  const holes = (s) => {
+    const { corner, side } = POCKETS[s.pocket];
+    return [[6, 6, corner], [W / 2, -6, side], [W - 6, 6, corner], [6, H - 6, corner], [W / 2, H + 6, side], [W - 6, H - 6, corner]];
+  };
+  const bumpers = (s) => STAGES[s.stage].bumpers;
+  const cueOf = (s) => s.balls.find((b) => b.v === 0);
+
+  function rack(s) {
+    let i = 0;
+    s.balls = [{ id: 0, v: 0, x: START[0], y: START[1] }];
+    for (let r = 0; r < 4; r++) {
+      for (let k = 0; k <= r; k++) {
+        // ぴったりくっつけると固まったままになりやすいので、すきまを空ける。毎回ちがう散らばり方になるよう、少しだけずらす
+        s.balls.push({ id: s.nextId++, v: RACK[i++], x: 660 + r * 54 + rand(s) * 4, y: H / 2 + (k - r / 2) * 62 + rand(s) * 4 });
+      }
+    }
+  }
+
+  function create({ matchId, seats, stage, pocket, turns, seed }) {
+    if (seats.length < 2 || seats.length > 4) throw new Error('2〜4人で遊べます');
+    if (!Object.hasOwn(STAGES, stage)) throw new Error('台がありません');
+    if (!Object.hasOwn(POCKETS, pocket)) throw new Error('あなの大きさがちがいます');
+    if (!TURNS.includes(turns)) throw new Error('回数がちがいます');
+    const s = {
+      v: 1, gameId: 'billiards', matchId, seats, stage, pocket, turns, seed: seed | 0, nextId: 1, balls: [],
+      players: seats.map(() => ({ points: 0, best: 0 })),
+      turn: 0, count: 0, shots: 0, phase: 'play', log: [], ranking: null,
+    };
+    s.turn = Math.floor(rand(s) * seats.length);
+    rack(s);
+    return s;
+  }
+
+  /** 1打の動きを最後まで計算する。s は変えない。
+      戻り値: balls 止まったあとの玉 / fell 落ちた順の { id, v, hole, f } / bumps 柱に当たった { i, f } / frames コマごとの { id: [x, y] } */
+  function simulate(s, angle, power, film = false, step = STEP) {
+    const pockets = holes(s), posts = bumpers(s);
+    const balls = s.balls.map((b) => ({ ...b, vx: 0, vy: 0 }));
+    const fell = [], bumps = [], frames = [];
+    const snap = () => film && frames.push(Object.fromEntries(balls.map((b) => [b.id, [b.x, b.y]])));
+    const cue = balls.find((b) => b.v === 0);
+    const speed = MAX_SPEED * (0.08 + 0.92 * power);
+    cue.vx = Math.cos(angle) * speed;
+    cue.vy = Math.sin(angle) * speed;
+    snap();
+    for (let f = 1; f <= FRAMES_MAX; f++) {
+      const top = Math.max(0, ...balls.map((b) => Math.hypot(b.vx, b.vy)));
+      if (!top) break;
+      const n = Math.ceil(top / FPS / step);
+      const dt = 1 / FPS / n;
+      for (let k = 0; k < n; k++) {
+        for (const b of balls) {
+          const v = len(b.vx, b.vy);
+          if (!v) continue;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          const m = Math.max(0, v - (SLOW + DRAG * v) * dt) / v;
+          b.vx *= m;
+          b.vy *= m;
+        }
+        for (let i = balls.length - 1; i >= 0; i--) {
+          const b = balls[i];
+          for (let hole = 0; hole < pockets.length; hole++) {
+            const p = pockets[hole];
+            if (len(b.x - p[0], b.y - p[1]) >= p[2]) continue;
+            fell.push({ id: b.id, v: b.v, hole, f });
+            balls.splice(i, 1);
+            break;
+          }
+        }
+        for (let i = 0; i < balls.length; i++) {
+          const a = balls[i];
+          for (let j = i + 1; j < balls.length; j++) {
+            const b = balls[j];
+            const dx = b.x - a.x, dy = b.y - a.y;
+            if (Math.abs(dx) >= 2 * R || Math.abs(dy) >= 2 * R) continue;
+            const d = len(dx, dy) || 1e-6;
+            if (d >= 2 * R) continue;
+            const nx = dx / d, ny = dy / d, push = (2 * R - d) / 2;
+            a.x -= nx * push; a.y -= ny * push;
+            b.x += nx * push; b.y += ny * push;
+            const hit = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+            if (hit <= 0) continue;
+            const q = (hit * (1 + BALL)) / 2;
+            a.vx -= q * nx; a.vy -= q * ny;
+            b.vx += q * nx; b.vy += q * ny;
+          }
+          for (let p = 0; p < posts.length; p++) {
+            const x = posts[p][0], y = posts[p][1];
+            const dx = a.x - x, dy = a.y - y, d = len(dx, dy) || 1e-6;
+            if (d >= R + BR) continue;
+            const nx = dx / d, ny = dy / d, into = a.vx * nx + a.vy * ny;
+            a.x = x + nx * (R + BR);
+            a.y = y + ny * (R + BR);
+            if (into >= 0) continue;
+            a.vx -= (1 + BUMP) * into * nx;
+            a.vy -= (1 + BUMP) * into * ny;
+            const v = Math.hypot(a.vx, a.vy);
+            if (v > MAX_SPEED) { a.vx *= MAX_SPEED / v; a.vy *= MAX_SPEED / v; }
+            bumps.push({ i: p, f });
+          }
+          if (a.x < R) { a.x = R; a.vx = Math.abs(a.vx) * WALL; }
+          if (a.x > W - R) { a.x = W - R; a.vx = -Math.abs(a.vx) * WALL; }
+          if (a.y < R) { a.y = R; a.vy = Math.abs(a.vy) * WALL; }
+          if (a.y > H - R) { a.y = H - R; a.vy = -Math.abs(a.vy) * WALL; }
+        }
+      }
+      snap();
+    }
+    return { balls: balls.map(({ id, v, x, y }) => ({ id, v, x, y })), fell, bumps, frames };
+  }
+
+  /** ねらいの線。白い玉がまっすぐ進んで最初に当たる所を返す。
+      kind: ball（to は当てられた玉の進む向き）/ wall（to は、はね返る向き）/ bumper / pocket */
+  function aim(s, angle) {
+    const c = cueOf(s);
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    let best = { d: Infinity };
+    const circle = (x, y, r, make) => {
+      const along = (x - c.x) * dx + (y - c.y) * dy;
+      const off = (x - c.x) ** 2 + (y - c.y) ** 2 - along ** 2;
+      if (along <= 0 || off >= r * r) return;
+      const d = Math.max(0, along - Math.sqrt(r * r - off));
+      if (d < best.d) best = { d, ...make };
+    };
+    s.balls.forEach((b) => b.v && circle(b.x, b.y, 2 * R, { kind: 'ball', b }));
+    bumpers(s).forEach(([x, y]) => circle(x, y, R + BR, { kind: 'bumper', b: { x, y } }));
+    holes(s).forEach(([x, y, r]) => circle(x, y, r, { kind: 'pocket' }));
+    [[dx, c.x, W, 'x'], [dy, c.y, H, 'y']].forEach(([v, p, size, axis]) => {
+      if (!v) return;
+      const d = Math.max(0, ((v > 0 ? size - R : R) - p) / v);
+      if (d < best.d) best = { d, kind: 'wall', axis };
+    });
+    const at = { x: c.x + dx * best.d, y: c.y + dy * best.d };
+    let to = null;
+    if (best.kind === 'ball') to = Math.atan2(best.b.y - at.y, best.b.x - at.x);
+    if (best.kind === 'wall') to = best.axis === 'x' ? Math.atan2(dy, -dx) : Math.atan2(-dy, dx);
+    if (best.kind === 'bumper') {
+      const n = Math.atan2(at.y - best.b.y, at.x - best.b.x);
+      to = 2 * n - angle + Math.PI;
+    }
+    return { ...at, kind: best.kind, ball: best.kind === 'ball' ? best.b.id : null, to };
+  }
+
+  const nameOf = (s, seat = s.turn) => s.seats[seat].name;
+  const say = (s, text) => {
+    s.log.push(text);
+    if (s.log.length > 12) s.log.shift();
+  };
+  /** 白い玉を戻す。はじめの場所がふさがっていたら、近くのあいた所に置く */
+  function returnCue(s) {
+    const free = (x, y) => s.balls.every((b) => Math.hypot(b.x - x, b.y - y) > 2 * R + 2);
+    const spots = [];
+    for (let x = 90; x <= 410; x += 20) for (let y = 90; y <= 410; y += 20) spots.push([x, y]);
+    const far = ([x, y]) => Math.hypot(x - START[0], y - START[1]);
+    const [x, y] = [START, ...spots.sort((a, b) => far(a) - far(b))].find(([a, b]) => free(a, b));
+    s.balls.unshift({ id: 0, v: 0, x, y });
+  }
+  function finish(s) {
+    const rows = s.players.map((p, seat) => ({ seat, points: p.points, best: p.best })).sort((a, b) => b.points - a.points);
+    rows.forEach((r, i) => { r.rank = i && rows[i - 1].points === r.points ? rows[i - 1].rank : i + 1; });
+    s.ranking = rows;
+    s.phase = 'over';
+  }
+
+  /** 打つ。angle は向き（ラジアン）、power は 0〜1。動きと結果を返す（保存する状態には入れない） */
+  function shoot(s, angle, power) {
+    if (s.phase !== 'play') throw new Error('いまはできません');
+    if (!Number.isFinite(angle) || !(power > 0 && power <= 1)) throw new Error('打ちかたがちがいます');
+    const film = simulate(s, angle, power, true);
+    const p = s.players[s.turn];
+    const inHole = film.fell.filter((x) => x.v);
+    const scratch = film.fell.length > inHole.length;
+    const extra = scratch ? 0 : bonus(inHole.length);
+    const points = scratch ? 0 : inHole.reduce((a, x) => a + x.v, 0) + extra;
+    p.points += points;
+    p.best = Math.max(p.best, points);
+    s.balls = film.balls.map((b) => ({ ...b, x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100 }));
+    if (scratch) returnCue(s);
+    const cleared = s.balls.length === 1;
+    if (cleared) rack(s);
+    s.shots++;
+    const again = points > 0 && s.shots < SHOTS_MAX;
+    say(s, scratch ? `${nameOf(s)}は白い玉を落として0点` : points ? `${nameOf(s)}は${inHole.length}こ落として${points}点` : `${nameOf(s)}は0点`);
+    if (!again) {
+      s.shots = 0;
+      s.count++;
+      if (s.count >= s.turns * s.seats.length) finish(s);
+      else s.turn = (s.turn + 1) % s.seats.length;
+    }
+    return { ...film, points, extra, scratch, again, cleared, hit: inHole.length };
+  }
+
+  /** CPUの一手。玉を穴へ押し出せる向きを探して頭の中で打ってみて、手元を少しぶれさせる */
+  function cpuMove(s) {
+    const easy = s.seats[s.turn].level === 'easy';
+    const c = cueOf(s);
+    const list = [];
+    for (const b of s.balls) {
+      if (!b.v) continue;
+      for (const [hx, hy] of holes(s)) {
+        const d = Math.hypot(hx - b.x, hy - b.y);
+        const ux = (hx - b.x) / d, uy = (hy - b.y) / d;
+        const gx = b.x - ux * 2 * R - c.x, gy = b.y - uy * 2 * R - c.y;
+        const g = Math.hypot(gx, gy) || 1;
+        const straight = (gx * ux + gy * uy) / g;
+        if (straight > 0.35) list.push({ angle: Math.atan2(gy, gx), score: straight - (d + g) / 2500 + b.v / 40 });
+      }
+    }
+    list.sort((a, b) => b.score - a.score);
+    let best = null;
+    for (const { angle } of list.slice(0, easy ? 6 : 10)) {
+      for (const power of [0.4, 0.7]) {
+        const { fell } = simulate(s, angle, power, false, STEP_THINK);
+        const value = fell.some((x) => !x.v) ? -1 : fell.reduce((a, x) => a + x.v, 0) + bonus(fell.length);
+        if (!best || value > best.value) best = { angle, power, value };
+      }
+    }
+    if (!best || best.value <= 0) {
+      const near = s.balls.filter((b) => b.v).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
+      best = { angle: Math.atan2(near.y - c.y, near.x - c.x), power: 0.8 };
+    }
+    const shake = (rand(s) - rand(s)) * (easy ? 0.09 : 0.035);
+    return { angle: best.angle + shake, power: Math.min(1, best.power + rand(s) * 0.1) };
+  }
+
+  FGP.billiards = { W, H, R, BR, STAGES, POCKETS, SHOTS_MAX, FPS, bonus, create, holes, bumpers, cueOf, simulate, aim, shoot, cpuMove };
+})(globalThis);
+</script>
+<script>
+/* ビリヤードの画面。画面のどこでも引っぱって、はなすと反対の向きへ打つ。 */
+(function (root) {
+  const FGP = root.FGP;
+  const B = FGP.billiards;
+  const { h, avatar, plate, ask, turnBanner } = FGP.ui;
+  const INK = '#22304a';
+  const RIM = 34; // 台のふちの太さ
+  const CPU_WAIT = 700, CPU_PULL = 900;
+  const SUM_MS = 1500, MISS_MS = 700;
+  const POWER_MIN = 0.04; // これより弱いときは、打たずにやりなおし
+  const COLORS = { 0: '#fffdf7', 1: '#ffd35c', 2: '#6db8f0', 3: '#ff8f7f', 5: '#b78cf0' };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const deg = (a) => (a * 180) / Math.PI;
+
+  const ballSvg = (v) => `<circle r="${B.R}" fill="${COLORS[v]}" stroke="${INK}" stroke-width="2.5"/><ellipse cx="-8" cy="-10" rx="7" ry="4.5" fill="#fff" opacity=".75" transform="rotate(-35 -8 -10)"/>${v ? `<text y="10" font-size="29" font-weight="700" text-anchor="middle" fill="${INK}">${v}</text>` : ''}`;
+  const picture = (v) => h('span', { class: 'bl-pic', 'aria-hidden': 'true', svg: `<svg viewBox="-24 -24 48 48">${ballSvg(v)}</svg>` });
+  const PULL = `<svg viewBox="0 0 260 96" role="img" aria-label="白い玉を右下へ引っぱると、左上へ飛んでいく"><rect width="260" height="96" rx="16" fill="#3f9d78"/><path d="M118 52 44 28" stroke="#fff" stroke-width="5" stroke-dasharray="2 11" stroke-linecap="round"/><path d="M48 42 40 27l17-4" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M146 61 206 80" stroke="#ffe27a" stroke-width="10" stroke-linecap="round"/><g transform="translate(130 56) scale(.8)">${ballSvg(0)}</g><circle cx="212" cy="82" r="11" fill="#ffe0c2" stroke="${INK}" stroke-width="2.5"/></svg>`;
+
+  const HOW = '画面を指で引っぱると、反対の向きにねらいの線が出ます。長く引くほど強く、はなすと打ちます。';
+  const intro = (s) => ask({
+    title: '引っぱって、はなして、打とう！',
+    body: [h('p', {}, HOW), h('div', { class: 'bl-how', svg: PULL }),
+      h('p', {}, `落とした玉の数字が点になります。1人${s.turns}回ずつ遊んで、点のいちばん多い人の勝ち！`)],
+    buttons: [{ label: 'はじめる', class: 'main', value: true }],
+  });
+  function showRules() {
+    const li = (pic, name, text) => h('li', {}, pic, h('span', {}, h('b', {}, name), text));
+    return ask({
+      title: '遊びかた',
+      body: [
+        h('p', {}, HOW + '指を元の所に戻してはなすと、やりなおせます。'),
+        h('div', { class: 'bl-how', svg: PULL }),
+        h('ul', { class: 'bl-rules' },
+          li(picture(3), '数字の玉', '穴に落とすと、書いてある数が点になる'),
+          li(picture(0), '白い玉', '落とすと、その1打は0点で交代')),
+        h('p', {}, h('b', {}, 'もう1打'), `　落とせたら続けて打てます（1回の番に${B.SHOTS_MAX}打まで）。`),
+        h('p', {}, h('b', {}, 'いっぺんに落とす'), `　2こで＋${B.bonus(2)}点、3こで＋${B.bonus(3)}点のおまけ。`),
+        h('p', {}, h('b', {}, 'はねる台'), '　丸い柱に当たると、玉が勢いよくはね返ります。'),
+        h('p', {}, '玉が全部なくなると、新しくならべ直します。'),
+      ],
+      buttons: [{ label: 'とじる', class: 'main', value: true }],
+    });
+  }
+
+  /** 台のいちばん外側の枠。穴の絵がふちからはみ出さないよう、上から重ねる。
+      inset: ふちから内側へ何ぶん入った所か / r: 角の丸み */
+  const frame = (inset, r) => {
+    const a = -RIM + inset, w = B.W + 2 * (RIM - inset), t = B.H + 2 * (RIM - inset);
+    return `M${a + r} ${a}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${t - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - t}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+  };
+  /** 台の絵。turned は縦長の画面用に、台を90度まわしたもの */
+  function tableSvg(s) {
+    const spots = [0.125, 0.25, 0.375, 0.625, 0.75, 0.875].flatMap((k) => [[k * B.W, -12], [k * B.W, B.H + 12]]);
+    return `<rect x="${-RIM}" y="${-RIM}" width="${B.W + 2 * RIM}" height="${B.H + 2 * RIM}" rx="40" fill="#9a6240"/>
+      ${spots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#f4dfc4"/>`).join('')}
+      <rect width="${B.W}" height="${B.H}" rx="10" fill="#3f9d78" stroke="#2c7a5b" stroke-width="8"/>
+      <path d="M250 8V${B.H - 8}" stroke="#fff" stroke-width="3" opacity=".28"/>
+      <clipPath id="bl-edge"><path d="${frame(4, 38)}"/></clipPath><g clip-path="url(#bl-edge)">${B.holes(s).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1b2438"/>`).join('')}</g>
+      <path fill-rule="evenodd" fill="#9a6240" d="${frame(0, 40)}${frame(14, 30)}"/>
+      ${B.bumpers(s).map(([x, y], i) => `<g transform="translate(${x} ${y})"><g class="bl-post" data-post="${i}"><circle r="${B.BR}" fill="#fff" stroke="${INK}" stroke-width="3"/><circle r="${B.BR * 0.62}" fill="#f2719c"/></g></g>`).join('')}`;
+  }
+
+  function mount(el, ctx) {
+    const s = ctx.state;
+    let dead = false;
+    let busy = false;
+    let timer = null;
+    let raf = 0;
+    let ready = s.log.length > 0; // 最初の説明がすんだか
+    let turned = false; // 縦長の画面で、台を90度まわしているか
+    let shot = null; // いまのねらい { angle, power }
+    const seatsEl = h('div', { class: 'seats' });
+    const boardEl = h('div', { class: 'bl-board', tabindex: '0', role: 'application', 'aria-label': 'ビリヤード台。左右の矢印キーで向き、上下で強さ、Enterで打ちます', svg: `<svg><g class="bl-turn">${tableSvg(s)}<g class="bl-aim"></g><g class="bl-balls"></g><g class="bl-pops"></g></g></svg>` });
+    const svg = boardEl.firstElementChild;
+    const [turnG, aimG, ballsG, popsG] = ['turn', 'aim', 'balls', 'pops'].map((x) => svg.querySelector('.bl-' + x));
+    const middle = h('div', { class: 'bl-middle' }, boardEl);
+    const panel = h('section', { class: 'bl-panel', 'aria-label': 'いまの番' });
+    el.replaceChildren(h('main', { class: `table bl-table ${s.stage}` }, seatsEl, middle, panel));
+    const myTurn = () => ready && !busy && s.phase === 'play' && s.seats[s.turn].kind === 'human';
+
+    /* ---------- 台 ---------- */
+    const upright = () => (turned ? 'rotate(-90)' : ''); // 台をまわしても数字は正しい向きに
+    const make = (parent, html, x, y) => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('transform', `translate(${x} ${y})`);
+      g.innerHTML = html;
+      parent.append(g);
+      return g;
+    };
+    let balls = new Map(); // 玉のid → 要素
+    function drawBalls(list = s.balls) {
+      ballsG.replaceChildren();
+      balls = new Map(list.map((b) => [String(b.id), make(ballsG, `<g class="bl-ball" transform="${upright()}">${ballSvg(b.v)}</g>`, b.x, b.y)]));
+    }
+    function drawAim() {
+      if (!shot) { aimG.innerHTML = ''; return drawGauge(); }
+      const { angle, power } = shot;
+      const c = B.cueOf(s), g = B.aim(s, angle);
+      const line = (x, y, a, n) => `<path class="bl-next" d="M${x} ${y}L${x + Math.cos(a) * n} ${y + Math.sin(a) * n}"/>`;
+      const target = g.ball !== null && s.balls.find((b) => b.id === g.ball);
+      const weak = power < POWER_MIN;
+      const back = B.R + 6 + power * 110;
+      aimG.innerHTML = `<g opacity="${weak ? 0.3 : 1}">
+        <path class="bl-line" d="M${c.x} ${c.y}L${g.x} ${g.y}"/>
+        ${g.kind === 'pocket' ? `<circle cx="${g.x}" cy="${g.y}" r="${B.R}" class="bl-ghost bad"/>` : `<circle cx="${g.x}" cy="${g.y}" r="${B.R}" class="bl-ghost"/>`}
+        ${target ? line(target.x, target.y, g.to, 90) : g.to !== null ? line(g.x, g.y, g.to, 90) : ''}
+        <g transform="translate(${c.x} ${c.y}) rotate(${deg(angle)})">
+          <path d="M${-back} -5L${-back - 330} -9V9L${-back} 5Z" fill="#e0b070" stroke="${INK}" stroke-width="2.5"/><path d="M${-back} -5h-14v10h14z" fill="#fff" stroke="${INK}" stroke-width="2"/><path d="M${-back - 210} -8L${-back - 330} -9V9L${-back - 210} 8Z" fill="#7a3f2a" stroke="${INK}" stroke-width="2.5"/>
+        </g></g>`;
+      drawGauge();
+    }
+    function pop(x, y, text) {
+      const g = make(popsG, `<g transform="${upright()}"><text class="bl-pop" text-anchor="middle" y="14">${text}</text></g>`,
+        Math.min(B.W - 60, Math.max(60, x)), Math.min(B.H - 50, Math.max(50, y)));
+      setTimeout(() => g.remove(), 1200);
+    }
+
+    /* ---------- 引っぱる ---------- */
+    let drag = null;
+    const full = () => Math.min(230, Math.max(110, Math.min(root.innerWidth, root.innerHeight) * 0.3)); // ここまで引くと最大の強さ
+    const pull = (e) => {
+      const sx = drag.x - e.clientX, sy = drag.y - e.clientY; // 引いた向きの反対
+      const [dx, dy] = turned ? [sy, -sx] : [sx, sy];
+      const n = Math.hypot(dx, dy);
+      return n < 6 ? null : { angle: Math.atan2(dy, dx), power: Math.min(1, (n - 6) / (full() - 6)) };
+    };
+    middle.addEventListener('pointerdown', (e) => {
+      if (!myTurn() || drag || e.button > 0) return; // 2本目の指は数えない
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      try { middle.setPointerCapture(e.pointerId); } catch { /* 取れなくても window 側で受け取れる */ }
+      shot = null;
+      drawAim();
+    });
+    const move = (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      shot = pull(e);
+      drawAim();
+    };
+    const release = (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      if (e.type === 'pointerup') shot = pull(e);
+      drag = null;
+      if (e.type === 'pointerup' && shot && shot.power >= POWER_MIN) return act(shot);
+      shot = null;
+      drawAim();
+    };
+    root.addEventListener('pointermove', move);
+    root.addEventListener('pointerup', release);
+    root.addEventListener('pointercancel', release);
+    boardEl.addEventListener('keydown', (e) => {
+      if (!myTurn() || drag) return;
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (!d && e.key !== 'Enter') return;
+      e.preventDefault();
+      if (e.key === 'Enter') return shot && !e.repeat ? act(shot) : undefined;
+      if (!shot) shot = { angle: 0, power: 0.5 };
+      else shot = { angle: shot.angle + d[0] * (e.shiftKey ? 0.005 : 0.03), power: Math.min(1, Math.max(0.05, shot.power + d[1] * 0.05)) };
+      drawAim();
+    });
+
+    /* ---------- まわりの表示 ---------- */
+    function drawSeats(points = s.players.map((p) => p.points), now = busy ? -1 : s.turn) {
+      seatsEl.replaceChildren(...s.seats.map((x, i) => {
+        const on = i === now && s.phase !== 'over';
+        return h('div', { class: `seat ${plate(x)} ${on ? 'now' : ''}`, 'aria-current': on ? 'true' : null }, avatar(x, 'sm'),
+          h('div', { class: 'who' }, h('b', {}, x.name)),
+          h('span', { class: 'bl-points' }, `${points[i]}点`));
+      }), h('button', { class: 'btn quit', onclick: menu }, 'メニュー'));
+    }
+    let gauge = null;
+    function drawGauge() {
+      if (!gauge) return;
+      const p = shot ? shot.power : 0;
+      gauge.bar.style.transform = `scaleX(${p})`;
+      gauge.bar.classList.toggle('hot', p > 0.75);
+      gauge.text.textContent = shot ? (p < POWER_MIN ? 'ここではなすと、やりなおし' : `強さ ${Math.round(p * 100)}`)
+        : s.seats[s.turn].kind === 'cpu' ? '考えています…' : '引っぱって、ねらって、はなす！';
+    }
+    function drawPanel() {
+      gauge = null;
+      if (s.phase === 'over') {
+        const win = s.ranking.filter((r) => r.rank === 1).map((r) => s.seats[r.seat].name).join('と');
+        return panel.replaceChildren(h('h2', {}, `${win}の勝ち！`), h('button', { class: 'btn main big', onclick: () => ctx.finish(s) }, '結果を見る'));
+      }
+      gauge = { bar: h('i'), text: h('p') };
+      panel.replaceChildren(
+        h('div', {}, h('h2', {}, `${s.seats[s.turn].name}の番`),
+          h('small', {}, `${Math.floor(s.count / s.seats.length) + 1}回目（全部で${s.turns}回）${s.shots ? `・${s.shots + 1}打目` : ''}`)),
+        h('div', { class: 'bl-gauge' }, gauge.text, h('div', { class: 'bl-bar', 'aria-hidden': 'true' }, gauge.bar)),
+        h('p', { class: 'bl-last', 'aria-live': 'polite' }, s.log[s.log.length - 1] || ''));
+      drawGauge();
+    }
+
+    /** 計算ずみの動きを、時間どおりに見せる */
+    function play(film) {
+      const events = film.fell.map((x) => ({ ...x, t: 'fell' })).concat(film.bumps.map((x) => ({ ...x, t: 'bump' }))).sort((a, b) => a.f - b.f);
+      const holes = B.holes(s);
+      return new Promise((resolve) => {
+        let from = null;
+        const step = (now) => {
+          if (dead) return resolve();
+          from ??= now;
+          const f = Math.min(film.frames.length - 1, Math.floor(((now - from) / 1000) * B.FPS));
+          for (const [id, [x, y]] of Object.entries(film.frames[f])) balls.get(id).setAttribute('transform', `translate(${x} ${y})`);
+          while (events.length && events[0].f <= f) {
+            const e = events.shift();
+            if (e.t === 'bump') {
+              const post = svg.querySelector(`[data-post="${e.i}"]`);
+              post.getAnimations?.().forEach((a) => a.cancel());
+              post.animate?.([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], 260);
+              continue;
+            }
+            const g = balls.get(String(e.id));
+            const [x, y] = holes[e.hole];
+            g.setAttribute('transform', `translate(${x} ${y})`);
+            g.classList.add('sink');
+            pop(x, y, e.v ? `＋${e.v}` : 'あっ！');
+          }
+          if (f < film.frames.length - 1) raf = requestAnimationFrame(step);
+          else resolve();
+        };
+        raf = requestAnimationFrame(step);
+      });
+    }
+    async function note(ms, ...kids) {
+      const n = h('div', { class: 'bl-note', role: 'status' }, kids);
+      middle.append(n);
+      await wait(ms);
+      n.remove();
+    }
+
+    /** ルールを1打進めて保存し、そのあとで動きを見せる */
+    async function act({ angle, power }) {
+      if (busy || dead) return;
+      const mover = s.turn, name = s.seats[mover].name;
+      const before = s.players.map((p) => p.points);
+      busy = true;
+      const film = B.shoot(s, angle, power);
+      ctx.save(s);
+      shot = null;
+      drag = null;
+      aimG.innerHTML = '';
+      if (gauge) gauge.text.textContent = '';
+      await play(film);
+      if (dead) return;
+      drawSeats(undefined, mover);
+      if (film.scratch) await note(SUM_MS, h('span', {}, '白い玉が落ちた！'), h('b', {}, '0点'));
+      else if (film.points) await note(SUM_MS, h('span', {}, `${name}は`), h('b', {}, `${film.points}点！`), film.extra > 0 && h('span', {}, `${film.hit}こいっぺんで ＋${film.extra}`));
+      else await wait(MISS_MS);
+      if (dead) return;
+      if (film.cleared) await note(SUM_MS, h('b', {}, '全部落とした！'), h('span', {}, '玉をならべ直します'));
+      if (dead) return;
+      busy = false;
+      render(film.again);
+    }
+
+    function layout() {
+      const w = middle.clientWidth - 16, t = middle.clientHeight - 10;
+      if (w <= 0 || t <= 0) return;
+      const flip = t > w;
+      const L = B.W + 2 * RIM, S = B.H + 2 * RIM;
+      const k = Math.min(1.3, flip ? Math.min(w / S, t / L) : Math.min(w / L, t / S));
+      boardEl.style.width = `${(flip ? S : L) * k}px`;
+      boardEl.style.height = `${(flip ? L : S) * k}px`;
+      svg.setAttribute('viewBox', flip ? `${-RIM} ${-RIM} ${S} ${L}` : `${-RIM} ${-RIM} ${L} ${S}`);
+      turnG.setAttribute('transform', flip ? `matrix(0 1 -1 0 ${B.H} 0)` : '');
+      if (flip === turned) return;
+      turned = flip;
+      drag = null; // 向きが変わったら、引っぱりかけはやめる
+      shot = null;
+      drawAim();
+      ballsG.querySelectorAll('.bl-ball').forEach((g) => g.setAttribute('transform', upright()));
+    }
+    function render(again = false) {
+      if (dead) return;
+      clearTimeout(timer);
+      drawBalls();
+      drawSeats();
+      drawPanel();
+      layout();
+      if (s.phase === 'over' || !ready) return;
+      turnBanner(s.seats[s.turn], { again }).then(cpu);
+    }
+    async function cpu() {
+      if (dead || busy || s.phase !== 'play' || s.seats[s.turn].kind !== 'cpu') return;
+      timer = setTimeout(async () => {
+        const m = B.cpuMove(s);
+        // どこをねらっているか分かるように、少しずつ引いて見せる
+        for (let i = 1; i <= 15; i++) {
+          if (dead) return;
+          shot = { angle: m.angle, power: (m.power * i) / 15 };
+          drawAim();
+          await wait(CPU_PULL / 15);
+        }
+        await wait(250);
+        if (!dead) act(m);
+      }, CPU_WAIT);
+    }
+
+    async function menu() {
+      const a = await ask({
+        title: 'メニュー', body: h('p', {}, 'ホームに戻っても、この対戦はつづきから遊べます。'),
+        buttons: [{ label: 'ホームへ', value: 'quit' }, { label: '遊びかた', value: 'rules' }, { label: 'ゲームにもどる', class: 'main', value: 'back' }],
+      });
+      if (dead) return;
+      if (a === 'rules') showRules();
+      if (a === 'quit') {
+        if (s.phase === 'over') ctx.finish(s);
+        else ctx.quit();
+      }
+    }
+
+    const watch = new ResizeObserver(() => { if (!dead) layout(); });
+    render();
+    watch.observe(middle);
+    if (!ready) intro(s).then(() => { ready = true; if (!dead) render(); });
+    return () => {
+      dead = true;
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+      watch.disconnect();
+      root.removeEventListener('pointermove', move);
+      root.removeEventListener('pointerup', release);
+      root.removeEventListener('pointercancel', release);
+    };
+  }
+
+  FGP.games.register({
+    ...FGP.games.get('billiards'), minSeats: 2, maxSeats: 4,
+    create: B.create, mount, showRules,
+    options: [
+      { key: 'stage', label: '台', value: 'plain', choices: Object.entries(B.STAGES).map(([id, x]) => [id, x.name]) },
+      { key: 'pocket', label: '穴の大きさ', value: 'big', choices: Object.entries(B.POCKETS).map(([id, x]) => [id, x.name]) },
+      { key: 'turns', label: 'ゲームの長さ', value: 5, choices: [[5, 'ふつう・5回'], [8, 'ながめ・8回']] },
+    ],
+    resultText: (r) => `${r.points}点・1打の最高${r.best}点`,
+    /** ホーム画面用の絵 */
+    art: () => h('div', { class: 'bl-art', 'aria-hidden': 'true', svg: `<svg viewBox="0 0 300 140"><rect x="4" y="4" width="292" height="132" rx="22" fill="#9a6240"/><rect x="18" y="18" width="264" height="104" rx="6" fill="#3f9d78"/>${[[20, 20], [150, 16], [280, 20], [20, 120], [150, 124], [280, 120]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#1b2438"/>`).join('')}<path d="M104 70h78" stroke="#fff" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/><path d="M4 74 66 71v-3L4 65Z" fill="#e0b070" stroke="${INK}" stroke-width="2"/>${[[90, 70, 0], [198, 70, 1], [225, 55, 2], [225, 85, 3], [252, 70, 5]].map(([x, y, v]) => `<g transform="translate(${x} ${y}) scale(.62)">${ballSvg(v)}</g>`).join('')}</svg>` }),
   });
 })(globalThis);
 </script>
