@@ -304,6 +304,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .sg-news p:last-child { font-size: 17px; font-weight: 700; color: var(--ink); }
 .sg-actions { display: flex; gap: 10px; min-height: 64px; }
 .sg-actions .btn.big { padding-inline: 24px; }
+.sg-actions .btn.sg-stop { background: var(--red); border-color: var(--red); min-width: 190px; touch-action: none; }
 
 .sg-choices { display: grid; gap: 10px; }
 .sg-choices button, .sg-numbers button { border: 2px solid var(--ink); border-radius: 16px; background: #fff; }
@@ -1847,10 +1848,12 @@ button { cursor: pointer; touch-action: manipulation; }
     move(s, s.turn, n, true);
     land(s);
   }
-  function roll(s) {
+  /** values: 自分で止めたサイコロの目。なければ（コンピューターの番）ここで決める */
+  function roll(s, values) {
+    const count = s.double ? 2 : 1;
+    if (values && !(values.length === count && values.every((n) => Number.isInteger(n) && n >= 1 && n <= 6))) throw new Error('サイコロの目がちがいます');
     begin(s, 'roll');
-    const die = () => 1 + Math.floor(rand(s) * 6);
-    go(s, s.double ? [die(), die()] : [die()]);
+    go(s, values ? values.slice() : Array.from({ length: count }, () => 1 + Math.floor(rand(s) * 6)));
   }
   function choose(s, takeSecret) {
     begin(s, 'choose');
@@ -1953,6 +1956,7 @@ button { cursor: pointer; touch-action: manipulation; }
 
   const PIPS = { 1: [[30, 30]], 2: [[17, 17], [43, 43]], 3: [[16, 16], [30, 30], [44, 44]], 4: [[17, 17], [43, 17], [17, 43], [43, 43]], 5: [[16, 16], [44, 16], [30, 30], [16, 44], [44, 44]], 6: [[17, 14], [43, 14], [17, 30], [43, 30], [17, 46], [43, 46]] };
   const dieSvg = (n) => `<svg viewBox="0 0 60 60"><rect x="2" y="2" width="56" height="56" rx="13" fill="#fffdf7" stroke="${INK}" stroke-width="3"/>${PIPS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${n === 1 ? 9 : 5.5}" fill="${n === 1 ? '#dc4437' : INK}"/>`).join('')}</svg>`;
+  const SPIN_MS = 80; // サイコロの目が切りかわる速さ。長くするとねらいやすくなる
   const die = (n, cls = '') => h('span', { class: 'sg-die ' + cls, role: 'img', 'aria-label': `サイコロの目は${n}`, svg: dieSvg(n) });
 
   const ITEM_ICON = {
@@ -1971,7 +1975,7 @@ button { cursor: pointer; touch-action: manipulation; }
     return ask({
       title: '遊びかた',
       body: [
-        h('p', {}, `サイコロをふって進み、メダルを集めます。1人をのぞいて全員がゴールしたら終わり。メダルがいちばん多い人の勝ち！ 早くゴールするとボーナスがもらえます（1番＋${S.GOAL_BONUS[0]}、2番＋${S.GOAL_BONUS[1]}、3番＋${S.GOAL_BONUS[2]}）。`),
+        h('p', {}, `サイコロをふって「ストップ！」で止め、出た目だけ進んでメダルを集めます。1人をのぞいて全員がゴールしたら終わり。メダルがいちばん多い人の勝ち！ 早くゴールするとボーナスがもらえます（1番＋${S.GOAL_BONUS[0]}、2番＋${S.GOAL_BONUS[1]}、3番＋${S.GOAL_BONUS[2]}）。`),
         h('p', {}, 'アイテムは3つまで持てて、サイコロをふる前に1つ使えます。'),
         h('ul', { class: 'sg-rules' }, Object.entries(S.ITEMS).map(([id, x]) => li(itemIcon(id), `${x.name}：${x.desc}`))),
         h('ul', { class: 'sg-rules' },
@@ -2071,7 +2075,7 @@ button { cursor: pointer; touch-action: manipulation; }
         const items = s.players[s.turn].items;
         actions = [
           items.some((id) => S.canUse(s, id)) && btn('アイテムを使う', 'big', pickItem),
-          btn(s.double ? 'サイコロを2こふる' : 'サイコロをふる', 'main big', () => act(() => S.roll(s))),
+          btn(s.double ? 'サイコロを2こふる' : 'サイコロをふる', 'main big', spin),
         ].filter(Boolean);
       }
       panel.replaceChildren(
@@ -2101,8 +2105,42 @@ button { cursor: pointer; touch-action: manipulation; }
       act(() => S.useItem(s, id, arg));
     }
 
-    /** ルールを1手進めて保存し、そのあとで動きを見せる */
-    async function act(fn) {
+    /** サイコロを回し、本人が「ストップ」を押した瞬間に見えている目で進む。2こなら1こずつ止める */
+    function spin() {
+      if (busy || dead) return;
+      busy = true;
+      const count = s.double ? 2 : 1;
+      const now = Array.from({ length: count }, () => 1 + Math.floor(Math.random() * 6));
+      let stopped = 0;
+      const box = h('div', { class: 'sg-dice' });
+      const draw = () => box.replaceChildren(...now.map((n, j) => die(n, j < stopped ? '' : 'rolling')));
+      const startedAt = Date.now();
+      const spinning = setInterval(() => {
+        if (dead) return clearInterval(spinning);
+        // 次の目が読めないように、今とちがう目をばらばらの順で出す
+        for (let j = stopped; j < count; j++) now[j] = ((now[j] - 1 + 1 + Math.floor(Math.random() * 5)) % 6) + 1;
+        draw();
+      }, SPIN_MS);
+      const stop = () => {
+        // 「ふる」を続けて2回たたいても、すぐ止まらないようにする
+        if (dead || stopped >= count || Date.now() - startedAt < 350) return;
+        stopped++;
+        draw();
+        if (stopped < count) return;
+        clearInterval(spinning);
+        busy = false;
+        act(() => S.roll(s, now), true);
+      };
+      // 指がふれた瞬間に止める。click はキーボードなどの操作（detail が 0）だけ受ける
+      const button = h('button', { class: 'btn main big sg-stop', onpointerdown: stop, onclick: (e) => { if (e.detail === 0) stop(); } }, 'ストップ！');
+      draw();
+      panel.replaceChildren(h('div', { class: 'sg-turn' }, h('h2', {}, `${s.seats[s.turn].name}のサイコロ`), box),
+        h('div', { class: 'sg-news' }, h('p', {}, count > 1 ? '1こずつ、すきなところで止めてね' : 'すきなところで止めてね')), h('div', { class: 'sg-actions' }, button));
+      button.focus({ preventScroll: true });
+    }
+
+    /** ルールを1手進めて保存し、そのあとで動きを見せる。stopped: サイコロはもう止めて見せてある */
+    async function act(fn, stopped = false) {
       if (busy || dead) return;
       const mover = s.turn;
       const useDouble = s.double;
@@ -2112,12 +2150,12 @@ button { cursor: pointer; touch-action: manipulation; }
       if (s.dice.length) {
         const box = h('div', { class: 'sg-dice' });
         panel.replaceChildren(h('div', { class: 'sg-turn' }, h('h2', {}, `${s.seats[mover].name}のサイコロ`), box), h('div', { class: 'sg-news' }), h('div', { class: 'sg-actions' }));
-        for (let k = 0; k < 7 && !dead; k++) {
+        for (let k = 0; k < 7 && !dead && !stopped; k++) {
           box.replaceChildren(...(useDouble ? [0, 1] : [0]).map((j) => die(((k * 2 + j * 3) % 6) + 1, 'rolling')));
           await wait(75);
         }
         box.replaceChildren(...s.dice.map((n) => die(n)));
-        await wait(350);
+        await wait(stopped ? 600 : 350);
       } else panel.querySelectorAll('button').forEach((b) => (b.disabled = true));
       for (const { seat, path, i } of s.anim) {
         if (dead) return;
