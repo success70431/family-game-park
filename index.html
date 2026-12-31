@@ -65,6 +65,7 @@ button { cursor: pointer; touch-action: manipulation; }
 
 /* ホーム */
 .heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+@media (min-width: 900px) { .heroes { grid-template-columns: 1fr 1fr; } }
 .hero { background: var(--paper); border-radius: 26px; padding: 20px 26px 26px; overflow: hidden; }
 .hero h2 { font-size: 27px; }
 .hero p { margin: 4px 0 16px; }
@@ -410,6 +411,99 @@ button { cursor: pointer; touch-action: manipulation; }
   .mm-skills .btn { flex: 1; padding-inline: 4px; }
   .mm-next { flex: 1; min-height: 54px; }
 }
+/* 縦向きのタブレットで4人のとき、名前が切れないように点数を下へ */
+@media (min-width: 641px) and (max-width: 860px) {
+  .mm-table .seat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; }
+  .mm-table .seat .avatar { grid-row: 1 / 3; }
+  .mm-points { grid-column: 2; line-height: 1.2; }
+  .mm-table .seat .who small { display: none; }
+}
+</style>
+<style>
+/* 数字パズル対決。ほかのゲームに影響しないよう、名前はすべて np- で始める */
+.np-table { background: #b9b4e6 radial-gradient(rgb(255 255 255 / .28) 3px, transparent 3.6px) 0 0 / 34px 34px; }
+.np-table.rock { background-color: #c9bfa8; }
+.np-table.change { background-color: #9fd0e6; }
+.np-points { font-size: 21px; font-weight: 700; flex: none; font-variant-numeric: tabular-nums; }
+.np-middle { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; }
+.np-board { position: relative; width: calc(var(--np, 80px) * 6); height: calc(var(--np, 80px) * 6); background: rgb(255 253 247 / .55); border-radius: 18px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.np-tile { position: absolute; left: 0; top: 0; width: var(--np, 80px); height: var(--np, 80px); padding: calc(var(--np, 80px) * .045); border: 0; background: none; transition: transform .45s cubic-bezier(.4, 0, .6, 1); touch-action: none; }
+.np-tile:disabled { cursor: default; }
+.np-tile:focus-visible { outline-offset: -4px; }
+.np-block { display: grid; place-items: center; position: relative; width: 100%; height: 100%; border-radius: 24%; border: calc(var(--np, 80px) * .045) solid rgb(255 255 255 / .65); color: var(--ink); font-size: calc(var(--np, 80px) * .5); font-weight: 700; line-height: 1; }
+.np-block b, .np-block svg { pointer-events: none; }
+.np-block.c1 { background: #ff9d8f; }
+.np-block.c2 { background: #ffd35c; }
+.np-block.c3 { background: #8fd694; }
+.np-block.c4 { background: #7cc4f2; }
+.np-block.c5 { background: #c3a4ec; }
+.np-block.c6 { background: #f7a8cf; }
+.np-block.wild { background: conic-gradient(#ff9d8f, #ffd35c, #8fd694, #7cc4f2, #c3a4ec, #ff9d8f); }
+.np-block.rock { background: none; border-color: transparent; }
+.np-block > svg { width: 78%; }
+.np-block.rock > svg { width: 100%; }
+.np-block.bomb { border-color: var(--red); }
+.np-block i { position: absolute; right: -4%; top: -4%; width: 44%; }
+.np-block i svg { display: block; }
+.np-tile.on .np-block { border-color: var(--ink); transform: scale(.94); }
+.np-tile.pop .np-block { animation: np-pop .7s ease-in forwards; }
+@keyframes np-pop { 0% { transform: scale(1); } 45% { transform: scale(1.14); } 100% { transform: scale(0); opacity: 0; } }
+.np-line { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.np-line svg { display: block; width: 100%; height: 100%; }
+.np-line polyline { fill: none; stroke: var(--ink); stroke-width: 12; stroke-linejoin: round; stroke-linecap: round; opacity: .38; }
+.np-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; display: grid; justify-items: center; background: var(--ink); color: #fff; border-radius: 22px; padding: 12px 28px; font-size: 24px; font-weight: 700; white-space: nowrap; animation: np-note .2s ease-out; }
+.np-note b { font-size: 32px; color: #ffe27a; }
+.np-note.total { background: var(--paper); color: var(--ink); border: 4px solid var(--ink); font-size: 19px; }
+.np-note.total b { font-size: 44px; color: var(--ink); line-height: 1.3; }
+@keyframes np-note { from { transform: translate(-50%, -30%) scale(.7); opacity: 0; } }
+
+.np-panel { background: var(--paper); border-radius: 26px 26px 0 0; padding: 12px 18px max(12px, env(safe-area-inset-bottom)); min-height: 116px; display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.np-turn { display: flex; align-items: center; gap: 14px; }
+.np-turn h2 { font-size: 21px; }
+.np-turn small { font-size: 13px; color: var(--ink-soft); }
+.np-target { display: grid; justify-items: center; background: var(--yellow); border-radius: 16px; padding: 6px 14px; }
+.np-target small { color: var(--ink); }
+.np-target b { font-size: 36px; line-height: 1; }
+.np-sum { flex: 1 1 150px; min-width: 0; font-size: 15px; }
+.np-formula { font-size: 23px; font-weight: 700; min-height: 1.5em; line-height: 1.5; }
+.np-skills { display: flex; gap: 8px; }
+.np-skills .btn { padding: 6px 12px; line-height: 1.3; }
+.np-skills .active { background: var(--yellow); opacity: 1; }
+.np-skills small { display: block; font-size: 13px; font-weight: 400; }
+.np-go { padding-inline: 28px; }
+
+.np-example { --np: 46px; display: flex; align-items: center; gap: 4px; margin: 12px 0; font-weight: 700; }
+.np-example .np-block, .np-rules .np-block { width: 46px; height: 46px; flex: none; }
+.np-example > span:last-child { margin-left: 12px; }
+.np-rules { --np: 46px; list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; font-size: 15px; }
+.np-rules li { display: flex; gap: 12px; align-items: center; }
+.np-rules b { display: block; }
+.np-art { --np: 66px; display: grid; grid-template-columns: repeat(4, 66px); }
+.np-art .np-tile { position: static; display: block; }
+@media (max-width: 860px) {
+  .np-sum { flex-basis: calc(100% - 250px); }
+  .np-skills { flex: 1; }
+  .np-skills .btn { flex: 1; }
+}
+@media (max-width: 640px) {
+  .np-points { font-size: 17px; }
+  .np-panel { padding: 10px; gap: 8px; }
+  .np-turn { gap: 10px; }
+  .np-turn h2 { font-size: 17px; }
+  .np-target { padding: 4px 10px; }
+  .np-target b { font-size: 28px; }
+  .np-sum { flex-basis: 130px; font-size: 14px; }
+  .np-formula { font-size: 18px; }
+  .np-skills { flex-basis: 100%; }
+  .np-skills .btn { padding-inline: 4px; }
+  .np-go { flex: 1; min-height: 54px; }
+}
+/* 縦向きのタブレットで4人のとき、名前が切れないように点数を下へ */
+@media (min-width: 641px) and (max-width: 860px) {
+  .np-table .seat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; }
+  .np-table .seat .avatar { grid-row: 1 / 3; }
+  .np-points { grid-column: 2; line-height: 1.2; }
+}
 </style>
 <style>
 /* おみせの画面 */
@@ -489,7 +583,7 @@ button { cursor: pointer; touch-action: manipulation; }
     ['sugoroku', 'すごろくバトル', 'サイコロとアイテムでゴールをめざす'],
     ['memory', '神経衰弱', '同じ絵柄をみつけて集める'],
     ['territory', '陣取りゲーム', 'マスを取りあって広さをきそう'],
-    ['numbers', '数字パズル対決', '数字を組みあわせてコンボをねらう'],
+    ['numbers', '数字パズル対決', '数字をつなげて10をつくろう'],
     ['quiz', 'クイズバトル', '3択クイズで得点をきそう'],
   ].forEach(([id, name, blurb]) => FGP.games.register({ id, name, blurb }));
 })(globalThis);
@@ -531,6 +625,7 @@ button { cursor: pointer; touch-action: manipulation; }
     { id: 'wins-10', name: 'カードで10勝', desc: 'カードバトルで10回勝つ', title: 'カードマスター', test: (t, s) => (s.colorCard?.wins || 0) >= 10 },
     { id: 'sugoroku-5', name: 'すごろくで5勝', desc: 'すごろくで5回勝つ', title: 'サイコロ名人', test: (t, s) => (s.sugoroku?.wins || 0) >= 5 },
     { id: 'memory-5', name: '神経衰弱で5勝', desc: '神経衰弱で5回勝つ', title: '記憶の達人', test: (t, s) => (s.memory?.wins || 0) >= 5 },
+    { id: 'numbers-5', name: '数字パズルで5勝', desc: '数字パズルで5回勝つ', title: '計算の達人', test: (t, s) => (s.numbers?.wins || 0) >= 5 },
     { id: 'wins-50', name: '50勝達成', desc: '50回勝つ', title: 'ゲームパークの王者', test: (t) => t.wins >= 50 },
   ];
 
@@ -978,7 +1073,7 @@ button { cursor: pointer; touch-action: manipulation; }
     const pair = (id) => (p.stats[id] ? `${p.stats[id].wins}/${p.stats[id].plays}` : '');
     return {
       id: p.id, rev: link.revs[p.id] || 0, name: p.name, lv: progress.levelInfo(p.xp).level, coins: p.coins,
-      card: pair('colorCard'), sugoroku: pair('sugoroku'), memory: pair('memory'), data: JSON.stringify(save.toFile(p)),
+      card: pair('colorCard'), sugoroku: pair('sugoroku'), memory: pair('memory'), numbers: pair('numbers'), data: JSON.stringify(save.toFile(p)),
     };
   };
   function read(row) {
@@ -2676,6 +2771,550 @@ button { cursor: pointer; touch-action: manipulation; }
     /** ホーム画面用の絵 */
     art: () => h('div', { class: 'mm-art', 'aria-hidden': 'true' },
       ['rocket', null, 'lucky', null, 'ice', null, 'rocket', null].map((f) => h('span', { class: 'mm-card', svg: f ? picture(f) : BACK }))),
+  });
+})(globalThis);
+</script>
+<script>
+/* 数字パズル対決のルール。画面に依存せず、状態はそのままJSONにできる。
+   全員で1つの盤を使い、となり合う数字をつなげて「つくる数」ちょうどにすると消える。 */
+(function (root) {
+  const FGP = (root.FGP = root.FGP || {});
+  const SIZE = 6;
+  const MAX_NUMBER = 6;
+  const WILD_MAX = 9; // 「なんでも」ブロックがなれる最大の数
+  const STAGES = {
+    plain: { name: '10をつくる' },
+    rock: { name: 'いわの山', rocks: true },
+    change: { name: 'おだいチェンジ', targets: [7, 8, 9, 10, 11, 12, 13] },
+  };
+  // どれも1人1回ずつ。使えるのは1回の番に1つまで
+  const SKILLS = {
+    double: { name: '2ばい', desc: 'この番の点が2倍になる' },
+    mix: { name: 'まぜまぜ', desc: '盤のブロックをまぜる' },
+    half: { name: 'おじゃま', desc: '次の人の点を、1回だけ半分にする' },
+  };
+  /** n 個つなげたときの点。2個=2, 3個=4, 4個=7, 5個=11, 6個=16 */
+  const linkPoints = (n) => 1 + (n * (n - 1)) / 2;
+  const ROCK_POINTS = 2;
+  const CHAIN_RATE = 2; // れんさで消えた1こあたりの点
+  const CHAIN_LUCK = 1; // この回数だけれんさが続いたら、新しいブロックだけでは続かなくする（運だけで大差がつかないように）
+
+  /* 乱数の種を状態に持たせ、途中保存しても同じ続きになるようにする */
+  function rand(s) {
+    s.seed = (s.seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const pick = (s, a) => a[Math.floor(rand(s) * a.length)];
+
+  /** ブロック { id, n: 数, k: '' | 'bomb' | 'wild' | 'rock' }。wild と rock の n は 0 */
+  function newCell(s) {
+    const r = rand(s);
+    const k = r < 0.04 ? 'bomb' : r < 0.07 ? 'wild' : STAGES[s.stage].rocks && r < 0.17 ? 'rock' : '';
+    return { id: s.nextId++, n: k === 'wild' || k === 'rock' ? 0 : 1 + Math.floor(rand(s) * MAX_NUMBER), k };
+  }
+  const row = (i) => Math.floor(i / SIZE);
+  const col = (i) => i % SIZE;
+  const inside = (r, c) => r >= 0 && c >= 0 && r < SIZE && c < SIZE;
+  const around = (i, steps) => steps.map(([a, b]) => [row(i) + a, col(i) + b]).filter(([r, c]) => inside(r, c)).map(([r, c]) => r * SIZE + c);
+  const SIDE = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const NEAR = SIDE.concat([[-1, -1], [-1, 1], [1, -1], [1, 1]]);
+  const sides = (i) => around(i, SIDE);
+
+  /** たて・よこに同じ数字が3つ以上ならんだ場所 */
+  function lines(cells) {
+    const hit = new Set();
+    for (const step of [1, SIZE]) {
+      cells.forEach((x, i) => {
+        if (!x.n || (step === 1 ? col(i) : row(i)) > SIZE - 3) return;
+        const three = [i, i + step, i + 2 * step];
+        if (three.every((j) => cells[j].n === x.n)) three.forEach((j) => hit.add(j));
+      });
+    }
+    return [...hit];
+  }
+
+  /** つないだ道の合計。min〜max は「なんでも」がなれる数をふくめた範囲 */
+  function total(s, path) {
+    const sum = path.reduce((a, i) => a + s.cells[i].n, 0);
+    const wild = path.filter((i) => s.cells[i].k === 'wild').length;
+    return { sum, wild, min: sum + wild, max: sum + wild * WILD_MAX };
+  }
+  /** path のうしろに i をつなげられるか */
+  function canAdd(s, path, i) {
+    if (!s.cells[i] || s.cells[i].k === 'rock' || path.includes(i)) return false;
+    if (path.length && !sides(path[path.length - 1]).includes(i)) return false;
+    return total(s, path.concat(i)).min <= s.target;
+  }
+  function isComplete(s, path) {
+    if (path.length < 2 || !path.every((i, k) => canAdd(s, path.slice(0, k), i))) return false;
+    const t = total(s, path);
+    return t.min <= s.target && s.target <= t.max;
+  }
+  /** 消せるつなげかたを集める。limit 件で打ち切る */
+  function moves(s, maxLength, limit = Infinity) {
+    const out = [];
+    const walk = (path) => {
+      if (out.length >= limit) return;
+      if (path.length >= 2) {
+        const t = total(s, path);
+        if (s.target <= t.max) out.push(path);
+      }
+      if (path.length < maxLength) sides(path[path.length - 1]).forEach((i) => { if (canAdd(s, path, i)) walk(path.concat(i)); });
+    };
+    s.cells.forEach((_, i) => { if (canAdd(s, [], i)) walk([i]); });
+    return out;
+  }
+  const playable = (s) => !lines(s.cells).length && moves(s, 7, 1).length > 0;
+
+  function mix(s) {
+    for (let t = 0; t < 200; t++) {
+      for (let i = s.cells.length - 1; i > 0; i--) {
+        const j = Math.floor(rand(s) * (i + 1));
+        [s.cells[i], s.cells[j]] = [s.cells[j], s.cells[i]];
+      }
+      if (playable(s)) return;
+    }
+    deal(s); // どうならべても作れないときは、配りなおす
+  }
+  function deal(s) {
+    do s.cells = Array.from({ length: SIZE * SIZE }, () => newCell(s)); while (!playable(s));
+  }
+
+  function create({ matchId, seats, stage, rounds, seed }) {
+    if (seats.length < 2 || seats.length > 4) throw new Error('2〜4人で遊べます');
+    if (!Object.hasOwn(STAGES, stage)) throw new Error('ステージがありません');
+    if (![4, 6].includes(rounds)) throw new Error('回数がちがいます');
+    const s = {
+      v: 1, gameId: 'numbers', matchId, seats, stage, rounds, seed: seed | 0,
+      cells: [], nextId: 1, target: 10,
+      players: seats.map(() => ({ points: 0, best: 0, half: false, skills: Object.keys(SKILLS) })),
+      turn: 0, count: 0, phase: 'play', used: false, double: false,
+      anim: [], log: [], ranking: null,
+    };
+    s.turn = Math.floor(rand(s) * seats.length);
+    if (STAGES[stage].targets) s.target = pick(s, STAGES[stage].targets);
+    deal(s);
+    return s;
+  }
+
+  const nameOf = (s, seat = s.turn) => s.seats[seat].name;
+  const say = (s, text) => {
+    s.log.push(text);
+    if (s.log.length > 12) s.log.shift();
+  };
+  const snapshot = (s) => s.anim.push({ t: 'board', cells: s.cells.map((x) => ({ ...x })) });
+
+  /** ブロックを消し、ばくだん・いわの分もふくめた点を返す。base は つなげた分・ならんだ分の点 */
+  function clear(s, hit, base, chain) {
+    const gone = new Set(hit);
+    for (const i of gone) if (s.cells[i].k === 'bomb') around(i, NEAR).forEach((j) => gone.add(j)); // 足した分も続けて調べる
+    const blast = [...gone].filter((i) => !hit.includes(i) && s.cells[i].k !== 'rock').length;
+    for (const i of [...gone]) sides(i).forEach((j) => { if (s.cells[j].k === 'rock') gone.add(j); });
+    const rocks = [...gone].filter((i) => s.cells[i].k === 'rock').length;
+    const points = base + blast + rocks * ROCK_POINTS;
+    s.anim.push({ t: 'clear', ids: [...gone].map((i) => s.cells[i].id), points, chain, boom: blast > 0 });
+    // 上のブロックが落ち、あいた所に新しいブロックが入る
+    const firstNew = s.nextId;
+    for (let c = 0; c < SIZE; c++) {
+      const left = [];
+      for (let r = 0; r < SIZE; r++) if (!gone.has(r * SIZE + c)) left.push(s.cells[r * SIZE + c]);
+      while (left.length < SIZE) left.unshift(newCell(s));
+      left.forEach((x, r) => { s.cells[r * SIZE + c] = x; });
+    }
+    for (let t = 0; chain >= CHAIN_LUCK && t < 50; t++) {
+      const fresh = lines(s.cells).filter((i) => s.cells[i].id >= firstNew);
+      if (!fresh.length) break;
+      fresh.forEach((i) => { s.cells[i].n = 1 + Math.floor(rand(s) * MAX_NUMBER); });
+    }
+    snapshot(s);
+    return points;
+  }
+
+  function finish(s) {
+    const rows = s.players.map((p, seat) => ({ seat, points: p.points, best: p.best })).sort((a, b) => b.points - a.points);
+    rows.forEach((r, i) => { r.rank = i && rows[i - 1].points === r.points ? rows[i - 1].rank : i + 1; });
+    s.ranking = rows;
+    s.phase = 'over';
+  }
+
+  /** つなげたブロックを消して、番を終える */
+  function play(s, path) {
+    if (s.phase !== 'play') throw new Error('いまはできません');
+    if (!isComplete(s, path)) throw new Error('つなげかたがちがいます');
+    s.anim = [];
+    const p = s.players[s.turn];
+    let points = clear(s, path, linkPoints(path.length), 0);
+    let chain = 0;
+    for (let hit = lines(s.cells); hit.length; hit = lines(s.cells)) {
+      chain++;
+      points += clear(s, hit, hit.length * CHAIN_RATE, chain);
+    }
+    const factor = (s.double ? 2 : 1) * (p.half ? 0.5 : 1);
+    const got = Math.ceil(points * factor);
+    s.anim.push({ t: 'sum', points: got, base: points, double: s.double, half: p.half, chain });
+    p.half = false;
+    p.points += got;
+    p.best = Math.max(p.best, got);
+    say(s, `${nameOf(s)}は${path.length}こつなげて${chain ? `${chain}れんさ、` : ''}${got}点${s.double && factor !== 1 ? '（2ばい）' : factor < 1 ? '（おじゃまで半分）' : ''}`);
+    s.used = false;
+    s.double = false;
+    s.count++;
+    if (s.count >= s.rounds * s.seats.length) return finish(s);
+    s.turn = (s.turn + 1) % s.seats.length;
+    const { targets } = STAGES[s.stage];
+    if (targets) s.target = pick(s, targets.filter((n) => n !== s.target));
+    if (!playable(s)) {
+      mix(s);
+      say(s, 'つくれる組がなくなったので、盤をまぜました');
+      snapshot(s);
+    }
+  }
+
+  const canUse = (s, id) => s.phase === 'play' && !s.used && s.players[s.turn].skills.includes(id) &&
+    // 最後の番のあとには「次の人」がいない
+    (id !== 'half' || s.count + 1 < s.rounds * s.seats.length);
+  function useSkill(s, id) {
+    if (!Object.hasOwn(SKILLS, id) || !canUse(s, id)) throw new Error('いまは使えません');
+    const p = s.players[s.turn];
+    p.skills = p.skills.filter((x) => x !== id);
+    s.used = true;
+    s.anim = [];
+    const next = (s.turn + 1) % s.seats.length;
+    say(s, `${nameOf(s)}が「${SKILLS[id].name}」を使った${id === 'half' ? `。${nameOf(s, next)}の次の点は半分！` : ''}`);
+    if (id === 'double') s.double = true;
+    if (id === 'half') s.players[next].half = true;
+    if (id === 'mix') { mix(s); snapshot(s); }
+  }
+
+  /** CPUの一手。人が勝てるよう、長くつなぐ道は探さない */
+  function cpuMove(s) {
+    const easy = s.seats[s.turn].level === 'easy';
+    const all = moves(s, easy ? 3 : 4);
+    if (!all.length) return { type: 'play', path: moves(s, 7, 1)[0] };
+    const best = Math.max(...all.map((x) => x.length));
+    if (!s.used && rand(s) < (easy ? 0.15 : 0.3)) {
+      const usable = ['double', 'half'].filter((id) => canUse(s, id) && (id !== 'double' || best >= 3));
+      if (usable.length) return { type: 'skill', id: pick(s, usable) };
+    }
+    return { type: 'play', path: pick(s, easy ? all : all.filter((x) => x.length === best)) };
+  }
+
+  FGP.numbers = { SIZE, STAGES, SKILLS, linkPoints, create, lines, total, canAdd, isComplete, moves, play, canUse, useSkill, cpuMove };
+})(globalThis);
+</script>
+<script>
+/* 数字パズル対決の画面。1つの盤を全員で見ながら遊ぶ。 */
+(function (root) {
+  const FGP = root.FGP;
+  const N = FGP.numbers;
+  const { h, avatar, plate, ask, turnBanner } = FGP.ui;
+  const CPU_WAIT = 900;
+  const CLEAR_MS = 750; // 消えるところを見せる時間
+  const FALL_MS = 520;
+  const SUM_MS = 1500;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const INK = '#22304a';
+
+  const BOMB = `<svg viewBox="0 0 40 40"><circle cx="17" cy="24" r="13" fill="${INK}"/><path d="M26 14q3-7 9-6" stroke="#b8692c" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="35" cy="8" r="4.5" fill="#f3b61f" stroke="#dc4437" stroke-width="2"/></svg>`;
+  const STAR = `<svg viewBox="0 0 60 60"><path d="M30 5l8 17 18 2-13 13 3 18-16-9-16 9 3-18L4 24l18-2z" fill="#fffdf7" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
+  const ROCK = '<svg viewBox="0 0 60 60"><path d="M8 44 13 20 28 9l18 6 8 20-7 14-27 3Z" fill="#8c93a3" stroke="#5b6274" stroke-width="3" stroke-linejoin="round"/><path d="M28 9l-3 17-12 6M25 26l15 5 14 4M40 31l-4 20" stroke="#5b6274" stroke-width="2.5" fill="none"/></svg>';
+  const face = (x) => (x.k === 'wild' ? { svg: STAR } : x.k === 'rock' ? { svg: ROCK } : null);
+  const nameOf = (x) => (x.k === 'wild' ? 'なんでもブロック' : x.k === 'rock' ? 'いわ' : (x.k === 'bomb' ? 'ばくだんの' : '') + x.n);
+  function fill(el, x) {
+    el.className = `np-block ${x.k || 'n'} c${x.n}`;
+    if (face(x)) el.innerHTML = face(x).svg;
+    else el.replaceChildren(h('b', {}, String(x.n)), ...(x.k === 'bomb' ? [h('i', { svg: BOMB })] : []));
+    return el;
+  }
+  const block = (n, k = '') => fill(h('span', { 'aria-hidden': 'true' }), { n, k });
+  const example = (list, text) => h('p', { class: 'np-example' }, list.map((n) => (n === '*' ? block(0, 'wild') : block(n))), h('span', {}, text));
+
+  const LINK_RULE = 'となり合うブロックを、たて・よこにつなげて、ちょうどの数にすると消えます。';
+  const intro = (s) => ask({
+    title: N.STAGES[s.stage].targets ? 'つなげて「おだいの数」をつくろう！' : 'つなげて10をつくろう！',
+    body: [h('p', {}, LINK_RULE), example([4, 6], '4と6で10！'), example([5, 2, 3], '長くつなげるほど高い点'),
+      h('p', {}, `1人${s.rounds}回ずつ遊んで、点のいちばん多い人の勝ち！${N.STAGES[s.stage].targets ? ' つくる数は、番ごとに変わります。' : ''}`)],
+    buttons: [{ label: 'はじめる', class: 'main', value: true }],
+  });
+  function showRules() {
+    const li = (pic, name, text) => h('li', {}, pic, h('span', {}, h('b', {}, name), text));
+    return ask({
+      title: '遊びかた',
+      body: [
+        h('p', {}, LINK_RULE + 'ブロックを順に押すか、指でなぞってつなげ、「けす！」を押します。全員が同じ回数だけ遊んで、点のいちばん多い人の勝ち！'),
+        example([5, 2, 3], '5と2と3で10'),
+        h('p', {}, h('b', {}, 'つなげた数と点'), `　2こ＝${N.linkPoints(2)}点、3こ＝${N.linkPoints(3)}点、4こ＝${N.linkPoints(4)}点、5こ＝${N.linkPoints(5)}点、6こ＝${N.linkPoints(6)}点`),
+        h('p', {}, h('b', {}, 'れんさ'), '　消えたあとに落ちてきて、同じ数字が3つならぶと自動で消えて、点が増えます。'),
+        h('ul', { class: 'np-rules' },
+          li(block(0, 'wild'), 'なんでも', '1〜9のどれにでもなる'),
+          li(block(4, 'bomb'), 'ばくだん', '消すと、まわりのブロックもいっしょに消える'),
+          li(block(0, 'rock'), 'いわ（いわの山だけ）', 'つなげない。となりを消すとこわれて2点')),
+        h('p', {}, h('b', {}, '特別な力'), '（1人1回ずつ。1回の番に1つまで）'),
+        h('ul', { class: 'np-rules' }, Object.values(N.SKILLS).map((x) => h('li', {}, h('span', {}, h('b', {}, x.name), x.desc)))),
+      ],
+      buttons: [{ label: 'とじる', class: 'main', value: true }],
+    });
+  }
+
+  function mount(el, ctx) {
+    const s = ctx.state;
+    let dead = false;
+    let busy = false;
+    let timer = null;
+    let announced = null; // 番の合図を出した人
+    let ready = s.log.length > 0; // 最初の説明がすんだか
+    let path = [];
+    let tip = '';
+    let cells = s.cells.slice(); // いま見せている盤。ルール側は s.cells を直接書きかえるので、写しを持つ
+    const tiles = new Map(); // ブロックのid → 要素
+    const seatsEl = h('div', { class: 'seats' });
+    const lineEl = h('div', { class: 'np-line', 'aria-hidden': 'true' });
+    const boardEl = h('div', { class: 'np-board', role: 'group', 'aria-label': '盤' }, lineEl);
+    const panel = h('section', { class: 'np-panel', 'aria-label': 'いまの番' });
+    const middle = h('div', { class: 'np-middle' }, boardEl);
+    el.replaceChildren(h('main', { class: `table np-table ${s.stage}` }, seatsEl, middle, panel));
+
+    const myTurn = () => ready && !busy && s.phase === 'play' && s.seats[s.turn].kind === 'human';
+
+    /* ---------- 盤 ---------- */
+    const place = (tile, r, c) => { tile.style.transform = `translate(${c * 100}%, ${r * 100}%)`; };
+    function drawBoard(next, falling) {
+      cells = next.slice();
+      const seen = new Set();
+      const fresh = {};
+      cells.forEach((x, i) => {
+        const r = Math.floor(i / N.SIZE), c = i % N.SIZE;
+        seen.add(x.id);
+        let tile = tiles.get(x.id);
+        if (!tile) {
+          tile = h('button', { class: 'np-tile', onclick: (e) => { if (e.detail === 0) tap(tileAt(e.currentTarget)); } }, fill(h('span'), x));
+          tiles.set(x.id, tile);
+          if (falling) { fresh[c] = (fresh[c] || 0) + 1; }
+          place(tile, falling ? -1 - r : r, c); // 新しいブロックは上から落とす
+          boardEl.append(tile);
+          if (falling) tile.getBoundingClientRect(); // ここから動かすために、いちど位置を確定させる
+        }
+        tile.dataset.i = i;
+        tile.setAttribute('aria-label', `${r + 1}だん目${c + 1}れつ目：${nameOf(x)}`);
+        place(tile, r, c);
+      });
+      for (const [id, tile] of tiles) if (!seen.has(id)) { tile.remove(); tiles.delete(id); }
+      drawPath();
+    }
+    const tileAt = (tile) => Number(tile.dataset.i);
+    function drawPath() {
+      cells.forEach((x, i) => {
+        const tile = tiles.get(x.id);
+        tile.classList.toggle('on', path.includes(i));
+        tile.setAttribute('aria-pressed', String(path.includes(i)));
+        tile.disabled = !myTurn() || x.k === 'rock';
+      });
+      const at = (i) => `${(i % N.SIZE) * 100 + 50},${Math.floor(i / N.SIZE) * 100 + 50}`;
+      lineEl.innerHTML = `<svg viewBox="0 0 ${N.SIZE * 100} ${N.SIZE * 100}"><polyline points="${path.map(at).join(' ')}"/></svg>`;
+    }
+
+    /* ---------- つなげる ---------- */
+    function add(i) {
+      if (N.canAdd(s, path, i)) { path.push(i); tip = ''; }
+      else if (cells[i].k !== 'rock' && !path.includes(i)) tip = `${s.target}より大きくなるよ`;
+      drawPath();
+      drawPanel();
+    }
+    /** 押したとき：つながるなら足す。離れた所なら、そこから新しくつなぎ始める */
+    function tap(i) {
+      if (!myTurn() || cells[i].k === 'rock') return;
+      const at = path.indexOf(i);
+      if (at >= 0) path = path.slice(0, at === path.length - 1 ? at : at + 1);
+      else if (path.length && isNext(path[path.length - 1], i)) return add(i);
+      else path = [i];
+      tip = '';
+      drawPath();
+      drawPanel();
+    }
+    const isNext = (a, b) => Math.abs((a % N.SIZE) - (b % N.SIZE)) + Math.abs(Math.floor(a / N.SIZE) - Math.floor(b / N.SIZE)) === 1;
+    let drag = null; // { last: いま指がある所, lifted: 離したときに外すブロック }
+    const under = (e) => {
+      const tile = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.np-tile');
+      return tile && boardEl.contains(tile) ? tileAt(tile) : -1;
+    };
+    boardEl.addEventListener('pointerdown', (e) => {
+      if (!myTurn() || drag) return; // 2本目の指は数えない
+      const i = under(e);
+      if (i < 0 || cells[i].k === 'rock') return;
+      // つないだ最後のブロックは、そこからなぞり続けることもあるので、離すまで外さない
+      const isLast = path.length > 0 && path[path.length - 1] === i;
+      drag = { id: e.pointerId, last: i, lifted: isLast ? i : -1 };
+      if (!isLast) tap(i);
+    });
+    boardEl.addEventListener('pointermove', (e) => {
+      if (!drag || drag.id !== e.pointerId || !myTurn()) return;
+      const i = under(e);
+      if (i < 0 || i === drag.last) return;
+      const last = path[path.length - 1];
+      if (path.length > 1 && path[path.length - 2] === i) { path.pop(); tip = ''; drawPath(); drawPanel(); } // 来た道を戻ったら外す
+      else if (path.length && !path.includes(i) && isNext(last, i)) add(i);
+      drag.last = i;
+      drag.lifted = -1;
+    });
+    const release = (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const i = drag.lifted;
+      drag = null;
+      if (i >= 0 && e.type === 'pointerup') tap(i);
+    };
+    root.addEventListener('pointerup', release);
+    root.addEventListener('pointercancel', release);
+
+    /* ---------- まわりの表示 ---------- */
+    function drawSeats(points = s.players.map((p) => p.points)) {
+      seatsEl.replaceChildren(...s.seats.map((x, i) => {
+        const now = !busy && i === s.turn && s.phase !== 'over';
+        return h('div', { class: `seat ${plate(x)} ${now ? 'now' : ''}`, 'aria-current': now ? 'true' : null }, avatar(x, 'sm'),
+          h('div', { class: 'who' }, h('b', {}, x.name), s.players[i].half && h('small', {}, '次は半分')),
+          h('span', { class: 'np-points' }, `${points[i]}点`));
+      }), h('button', { class: 'btn quit', onclick: menu }, 'メニュー'));
+    }
+    function drawPanel() {
+      const me = s.seats[s.turn];
+      if (s.phase === 'over') {
+        const win = s.ranking.filter((r) => r.rank === 1).map((r) => s.seats[r.seat].name).join('と');
+        return panel.replaceChildren(h('h2', {}, `${win}の勝ち！`), h('button', { class: 'btn main big', onclick: () => ctx.finish(s) }, '結果を見る'));
+      }
+      const t = N.total(s, path);
+      const done = N.isComplete(s, path);
+      const left = s.target - t.min;
+      const message = tip || (!path.length ? s.log[s.log.length - 1] || 'ブロックを押すか、なぞってつなげてね'
+        : done ? `${path.length}こで${N.linkPoints(path.length)}点！` : t.wild ? 'もっとつなげてね' : `あと${left}`);
+      const round = Math.floor(s.count / s.seats.length) + 1;
+      const head = h('div', { class: 'np-turn' },
+        h('div', { class: 'np-target' }, h('small', {}, 'つくる数'), h('b', {}, String(s.target))),
+        h('div', {}, h('h2', {}, `${me.name}の番`), h('small', {}, `${round}回目（全部で${s.rounds}回）`)));
+      const sum = h('div', { class: 'np-sum' },
+        h('p', { class: 'np-formula' }, path.length ? path.map((i) => (s.cells[i].k === 'wild' ? '★' : s.cells[i].n)).join('＋') + (t.wild ? '' : `＝${t.sum}`) : ''),
+        h('p', { 'aria-live': 'polite' }, me.kind === 'cpu' ? '考えています…' : message));
+      if (me.kind === 'cpu') return panel.replaceChildren(head, sum);
+      const mine = s.players[s.turn].skills;
+      const skills = h('div', { class: 'np-skills', role: 'group', 'aria-label': '特別な力' }, Object.entries(N.SKILLS).map(([id, x]) =>
+        h('button', { class: `btn ${id === 'double' && s.double ? 'active' : ''}`, title: x.desc, disabled: busy || !N.canUse(s, id), onclick: () => skill(id) },
+          x.name, h('small', {}, id === 'double' && s.double ? 'いま使用中' : mine.includes(id) ? { double: 'この番の点', mix: '盤をまぜる', half: '次の人を半分' }[id] : 'つかった'))));
+      panel.replaceChildren(head, sum, skills, h('button', { class: 'btn main big np-go', disabled: busy || !done, onclick: () => act(() => N.play(s, path)) }, 'けす！'));
+    }
+
+    async function skill(id) {
+      if (!myTurn()) return;
+      act(() => N.useSkill(s, id));
+    }
+
+    /** ルールを1手進めて保存し、そのあとで動きを見せる */
+    async function act(fn) {
+      if (busy || dead) return;
+      const mover = s.turn;
+      const before = s.players.map((p) => p.points);
+      fn();
+      ctx.save(s);
+      busy = true;
+      path = [];
+      tip = '';
+      drag = null;
+      drawPath();
+      panel.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      for (const a of s.anim) {
+        if (dead) return;
+        if (a.t === 'board') {
+          drawBoard(a.cells, true);
+          await wait(FALL_MS);
+        } else if (a.t === 'clear') {
+          a.ids.forEach((id) => tiles.get(id)?.classList.add('pop'));
+          const note = h('div', { class: 'np-note' }, a.chain ? h('b', {}, `${a.chain}れんさ！`) : a.boom ? h('b', {}, 'どかーん！') : null, h('span', {}, `＋${a.points}点`));
+          middle.append(note);
+          await wait(CLEAR_MS);
+          note.remove();
+        } else {
+          drawSeats(before.map((n, i) => (i === mover ? n + a.points : n)));
+          const how = [a.double && '2ばい', a.half && 'おじゃまで半分'].filter(Boolean).join('・');
+          const note = h('div', { class: 'np-note total', role: 'status' }, h('span', {}, `${s.seats[mover].name}は`), h('b', {}, `${a.points}点！`), how && h('span', {}, `${a.base}点が${how}`));
+          middle.append(note);
+          await wait(SUM_MS);
+          note.remove();
+        }
+      }
+      if (dead) return;
+      busy = false;
+      render();
+    }
+
+    function layout() {
+      const size = Math.min(middle.clientWidth - 20, middle.clientHeight - 12, 640);
+      if (size > 0) boardEl.style.setProperty('--np', `${Math.floor(size / N.SIZE)}px`);
+    }
+    function render() {
+      if (dead) return;
+      clearTimeout(timer);
+      drawBoard(s.cells, false);
+      drawSeats();
+      drawPanel();
+      layout();
+      if (s.phase === 'over' || !ready) return;
+      const cpu = () => {
+        if (dead || s.seats[s.turn].kind !== 'cpu') return;
+        timer = setTimeout(async () => {
+          const m = N.cpuMove(s);
+          if (m.type === 'skill') return act(() => N.useSkill(s, m.id));
+          // どこをつなげたか分かるように、1つずつ見せてから消す
+          for (const i of m.path) {
+            if (dead) return;
+            path.push(i);
+            drawPath();
+            await wait(260);
+          }
+          await wait(350);
+          if (!dead) act(() => N.play(s, m.path));
+        }, CPU_WAIT);
+      };
+      if (announced === s.turn) return cpu();
+      announced = s.turn;
+      turnBanner(s.seats[s.turn]).then(cpu);
+    }
+
+    async function menu() {
+      const a = await ask({
+        title: 'メニュー', body: h('p', {}, 'ホームに戻っても、この対戦はつづきから遊べます。'),
+        buttons: [{ label: 'ホームへ', value: 'quit' }, { label: '遊びかた', value: 'rules' }, { label: 'ゲームにもどる', class: 'main', value: 'back' }],
+      });
+      if (dead) return;
+      if (a === 'rules') showRules();
+      if (a === 'quit') {
+        if (s.phase === 'over') ctx.finish(s);
+        else ctx.quit();
+      }
+    }
+
+    const watch = new ResizeObserver(() => { if (!dead) layout(); });
+    render();
+    watch.observe(middle);
+    if (!ready) intro(s).then(() => { ready = true; if (!dead) render(); });
+    return () => {
+      dead = true;
+      clearTimeout(timer);
+      watch.disconnect();
+      root.removeEventListener('pointerup', release);
+      root.removeEventListener('pointercancel', release);
+    };
+  }
+
+  FGP.games.register({
+    ...FGP.games.get('numbers'), minSeats: 2, maxSeats: 4,
+    create: N.create, mount, showRules,
+    options: [
+      { key: 'stage', label: 'ステージ', value: 'plain', choices: Object.entries(N.STAGES).map(([id, x]) => [id, x.name]) },
+      { key: 'rounds', label: 'ゲームの長さ', value: 6, choices: [[4, 'みじかめ・4回'], [6, 'ふつう・6回']] },
+    ],
+    resultText: (r) => `${r.points}点・1回の最高${r.best}点`,
+    /** ホーム画面用の絵 */
+    art: () => h('div', { class: 'np-art', 'aria-hidden': 'true' },
+      [[5, 'on'], [2, 'on'], [6], [0, '', 'wild'], [1], [3, 'on'], [4, '', 'bomb'], [6]].map(([n, on, k]) => h('span', { class: 'np-tile ' + (on || '') }, block(n, k || '')))),
   });
 })(globalThis);
 </script>
