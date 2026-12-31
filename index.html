@@ -145,6 +145,14 @@ button { cursor: pointer; touch-action: manipulation; }
   .hero h2 { font-size: 24px; }
 }
 
+/* 番が替わった合図。長さは ui.js の TURN_MS に合わせる */
+.turnbanner { position: fixed; inset: 0; z-index: 8; display: grid; place-content: center; justify-items: center; gap: 14px; background: rgb(24 36 58 / .78); color: #fff; text-align: center; animation: turnbanner 1.4s ease both; }
+.turnbanner .avatar { width: clamp(110px, 22vmin, 180px); }
+.turnbanner p { font-size: clamp(30px, 6vmin, 50px); font-weight: 700; line-height: 1.3; padding: 0 16px; }
+.turnbanner b { font-size: 1.35em; margin-right: .1em; }
+.turnbanner small { display: block; font-size: .6em; }
+@keyframes turnbanner { 0% { opacity: 0; } 12%, 65% { opacity: 1; } 100% { opacity: 0; } }
+
 /* スプレッドシートへの保存 */
 .cloud { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; border-top: 2px solid var(--line); padding-top: 12px; }
 .cloud p { flex: 1 1 260px; }
@@ -262,7 +270,7 @@ button { cursor: pointer; touch-action: manipulation; }
 <style>
 /* すごろくバトル。ほかのゲームに影響しないよう、名前はすべて sg- で始める */
 .sg-table {
-  height: 100dvh; min-height: 520px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  position: relative; height: 100dvh; min-height: 520px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   --road: #f6e7c1; background: #8fcf9a;
 }
@@ -289,7 +297,27 @@ button { cursor: pointer; touch-action: manipulation; }
 .sg-path { stroke-width: 22; stroke-dasharray: 1 32; stroke: #f3b61f; }
 .sg-secret { opacity: 0; transition: opacity .6s; }
 .sg-secret.on { opacity: 1; }
-.sg-pawn { transition: transform .2s ease-in-out; filter: drop-shadow(0 3px 2px rgb(20 40 50 / .4)); }
+.sg-pawn { transition: transform .3s ease-in-out; filter: drop-shadow(0 3px 2px rgb(20 40 50 / .4)); }
+
+/* いまの番の人のコマ */
+.sg-pawn.now > circle { stroke: #fff; stroke-width: 7; }
+
+/* できごとのカード */
+.sg-event {
+  position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 2; cursor: pointer;
+  width: min(460px, calc(100% - 32px)); display: grid; justify-items: center; gap: 10px; text-align: center;
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 26px; padding: 20px 24px; box-shadow: 0 10px 30px rgb(20 40 50 / .4);
+  animation: sg-pop .25s ease-out;
+}
+.sg-event > .sg-item { width: 84px; height: 84px; }
+.sg-event b { font-size: 24px; line-height: 1.4; }
+.sg-event p { display: flex; align-items: center; gap: 12px; font-size: 20px; border-radius: 14px; padding: 6px 16px; }
+.sg-event .up { background: #fff0c2; }
+.sg-event .down { background: #f1ded6; }
+.sg-event strong { font-size: 26px; }
+@keyframes sg-pop { from { transform: translate(-50%, -50%) scale(.7); opacity: 0; } }
+.sg-seat .medals.changed { background: var(--yellow); border-radius: 10px; padding: 3px 7px; margin: -3px -7px; }
+.sg-note { margin-top: 14px; font-size: 15px; color: var(--ink-soft); }
 
 .sg-panel { background: var(--paper); border-radius: 26px 26px 0 0; padding: 14px 20px max(16px, env(safe-area-inset-bottom)); min-height: 124px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 22px; }
 .sg-turn { display: flex; align-items: center; gap: 14px; }
@@ -326,7 +354,13 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 @media (max-width: 640px) {
   .sg-seats { flex-wrap: wrap; gap: 6px; padding: 8px; }
-  .sg-seat { flex: 1 1 28%; padding: 5px 7px; border-color: var(--ring); border-width: 3px; }
+  .sg-quit { padding: 6px 9px; font-size: 15px; }
+  .sg-seat { flex: 1 1 76px; display: grid; gap: 2px; padding: 5px 8px; border-color: var(--ring); border-width: 3px; }
+  .sg-seat .have { display: grid; justify-items: start; }
+  .sg-seat .medals { white-space: nowrap; }
+  .sg-seat .medals.changed { margin: 0; }
+  .sg-event b { font-size: 20px; }
+  .sg-event > .sg-item { width: 66px; height: 66px; }
   .sg-seat.now { border-color: var(--ink); }
   .sg-seat .avatar { display: none; }
   .sg-seat .items .sg-item { width: 16px; height: 16px; }
@@ -349,11 +383,12 @@ button { cursor: pointer; touch-action: manipulation; }
 .mm-card svg { display: block; width: 100%; height: 100%; }
 .mm-card:disabled { cursor: default; }
 .mm-card.up { animation: mm-flip .2s ease-out; }
-.mm-card.just { border-color: var(--ink); }
+/* そろったカードは、少し見せてから消す */
+.mm-card.just { border-color: var(--ink); animation: mm-vanish 1.2s ease-in forwards; }
 .mm-card.mixed { animation: mm-shake .5s; border-color: var(--red); }
-.mm-card.gone { background: rgb(255 255 255 / .3); border-color: transparent; box-shadow: none; display: grid; place-items: center; }
-.mm-card.gone .avatar { width: 46%; opacity: .75; }
+.mm-card.gone { visibility: hidden; }
 @keyframes mm-flip { from { transform: scaleX(.1); } }
+@keyframes mm-vanish { 0%, 55% { transform: none; opacity: 1; } 68% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(.3); opacity: 0; } }
 @keyframes mm-shake { 25% { transform: translateX(-7px) rotate(-5deg); } 75% { transform: translateX(7px) rotate(5deg); } }
 .mm-panel { background: var(--paper); border-radius: 26px 26px 0 0; padding: 14px 18px max(14px, env(safe-area-inset-bottom)); min-height: 122px; display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; }
 .mm-turn { flex: 1 1 170px; min-width: 0; }
@@ -1188,7 +1223,23 @@ button { cursor: pointer; touch-action: manipulation; }
     timer = setTimeout(() => t.remove(), 3800);
   }
 
-  FGP.ui = { h, faceSvg, avatar, plate, ask, toast };
+  const TURN_MS = 1400;
+  /** 番が替わった合図。画面全体に名前を出し、自然に消える。消えたら（か、さわったら）解決する。
+      delay: 直前のできごとを見せるため、出すまで待つミリ秒 */
+  function turnBanner(seat, { again = false, delay = 0 } = {}) {
+    document.querySelector('.turnbanner')?.remove();
+    return new Promise((resolve) => {
+      const shownAt = Date.now() + delay;
+      const done = () => { clearTimeout(limit); el.remove(); resolve(); };
+      const el = h('div', { class: 'turnbanner', role: 'status', style: `animation-delay:${delay}ms`,
+        onclick: () => { if (Date.now() > shownAt + 200) done(); } },
+      avatar(seat), h('p', {}, again && h('small', {}, 'もう一度'), h('b', {}, seat.name), 'の番'));
+      const limit = setTimeout(done, delay + TURN_MS);
+      document.body.append(el);
+    });
+  }
+
+  FGP.ui = { h, faceSvg, avatar, plate, ask, toast, turnBanner };
 })(globalThis);
 </script>
 <script>
@@ -1396,8 +1447,8 @@ button { cursor: pointer; touch-action: manipulation; }
 (function (root) {
   const FGP = root.FGP;
   const G = FGP.colorCard;
-  const { h, avatar, plate, ask } = FGP.ui;
-  const CPU_WAIT = 1300;
+  const { h, avatar, plate, ask, turnBanner } = FGP.ui;
+  const CPU_WAIT = 800;
 
   const petals = [0, 72, 144, 216, 288].map((a) => {
     const r = ((a - 90) * Math.PI) / 180;
@@ -1474,6 +1525,7 @@ button { cursor: pointer; touch-action: manipulation; }
     let timer = null;
     let dead = false;
     let busy = false;
+    let announced = null; // 番の合図を出した人
 
     function act(fn) {
       const before = s.turn;
@@ -1481,7 +1533,10 @@ button { cursor: pointer; touch-action: manipulation; }
       ctx.save(s);
       picked = null;
       if (s.turn !== before && humans > 1) open = false;
-      render();
+      // おやすみなどで、もう一度同じ人の番になった
+      const again = s.turn === before && s.phase !== 'drawn';
+      if (again) announced = null;
+      render(again);
     }
 
     async function playCard(card) {
@@ -1557,7 +1612,7 @@ button { cursor: pointer; touch-action: manipulation; }
       ];
     }
 
-    function render() {
+    function render(again) {
       if (dead) return;
       clearTimeout(timer);
       if (s.phase === 'drawn' && open && G.legal(s).length) picked = s.drawnId;
@@ -1579,12 +1634,18 @@ button { cursor: pointer; touch-action: manipulation; }
         h('section', { class: 'handarea', 'aria-label': '手札' }, handArea())));
       const hand = el.querySelector('.hand');
       if (hand) hand.scrollTop = scroll;
-      if (s.phase !== 'over' && s.seats[s.turn].kind === 'cpu') {
+      if (s.phase === 'over') return;
+      const cpu = () => {
+        if (dead || s.seats[s.turn].kind !== 'cpu') return;
         timer = setTimeout(() => {
           const m = G.cpuMove(s);
           act(() => (m.type === 'play' ? G.play(s, m.cardId, m.color) : G[m.type](s)));
         }, CPU_WAIT);
-      }
+      };
+      if (announced === s.turn) return cpu();
+      const first = announced === null && !again;
+      announced = s.turn;
+      turnBanner(s.seats[s.turn], { again, delay: first ? 0 : 600 }).then(cpu);
     }
 
     async function menu() {
@@ -1702,9 +1763,12 @@ button { cursor: pointer; touch-action: manipulation; }
   /** 周回もふくめた、スタートからの道のり */
   const distance = (s, p) => (p.lap - 1) * last(s) + progress(s, p);
   const nameOf = (s, seat) => s.seats[seat].name;
-  const say = (s, text) => {
+  /** icon をつけると、画面で大きく見せるできごとになる。
+      anim にはコマの動きとできごとが、起きた順に並ぶ。medals はその時点の全員の枚数 */
+  const say = (s, text, icon) => {
     s.log.push(text);
     if (s.log.length > 12) s.log.shift();
+    if (icon) s.anim.push({ text, icon, medals: s.players.map((p) => p.medals) });
   };
   const active = (s) => s.players.map((_, i) => i).filter((i) => !s.players[i].goal);
 
@@ -1740,7 +1804,7 @@ button { cursor: pointer; touch-action: manipulation; }
       if (p.lap > lap) {
         s.anim.push({ seat, path: -1, i: last(s) });
         medals(s, seat, LAP_BONUS);
-        say(s, `${nameOf(s, seat)}は${p.lap}周目へ！メダル＋${LAP_BONUS}`);
+        say(s, `${nameOf(s, seat)}は${p.lap}周目へ！メダル＋${LAP_BONUS}`, 'S');
       }
       s.anim.push({ seat, path: p.path, i: p.i });
     }
@@ -1756,11 +1820,11 @@ button { cursor: pointer; touch-action: manipulation; }
     const p = s.players[seat];
     if (p.items.length >= ITEM_MAX) {
       medals(s, seat, 2);
-      return say(s, `アイテムがいっぱい！かわりに${nameOf(s, seat)}はメダル＋2`);
+      return say(s, `アイテムがいっぱい！かわりに${nameOf(s, seat)}はメダル＋2`, 'm');
     }
     const id = pick(s, Object.keys(ITEMS));
     p.items.push(id);
-    say(s, `${nameOf(s, seat)}は「${ITEMS[id].name}」を手に入れた！`);
+    say(s, `${nameOf(s, seat)}は「${ITEMS[id].name}」を手に入れた！`, 'item:' + id);
   }
 
   function happening(s) {
@@ -1768,19 +1832,19 @@ button { cursor: pointer; touch-action: manipulation; }
     const kind = pick(s, ['festival', 'wind', 'chase', 'rain', 'gift']);
     if (kind === 'festival') {
       active(s).forEach((i) => medals(s, i, 2));
-      say(s, 'ハプニング：おまつりだ！コースにいる全員がメダル＋2');
+      say(s, 'ハプニング：おまつりだ！コースにいる全員がメダル＋2', 'e');
     } else if (kind === 'rain') {
       active(s).forEach((i) => medals(s, i, -1));
-      say(s, 'ハプニング：にわか雨！コースにいる全員がメダル−1');
+      say(s, 'ハプニング：にわか雨！コースにいる全員がメダル−1', 'e');
     } else if (kind === 'wind') {
-      say(s, `ハプニング：追い風！${nameOf(s, me)}は3マス進む`);
+      say(s, `ハプニング：追い風！${nameOf(s, me)}は3マス進む`, 'e');
       move(s, me, 3);
     } else if (kind === 'chase') {
       const back = active(s).sort((a, b) => distance(s, s.players[a]) - distance(s, s.players[b]))[0];
-      say(s, `ハプニング：おうえん！いちばん後ろの${nameOf(s, back)}が4マス進む`);
+      say(s, `ハプニング：おうえん！いちばん後ろの${nameOf(s, back)}が4マス進む`, 'e');
       move(s, back, 4);
     } else {
-      say(s, `ハプニング：おくりもの！${nameOf(s, me)}にアイテム`);
+      say(s, `ハプニング：おくりもの！${nameOf(s, me)}にアイテム`, 'e');
       giveItem(s, me);
     }
   }
@@ -1795,7 +1859,7 @@ button { cursor: pointer; touch-action: manipulation; }
       if (p.goal) continue;
       if (!p.rest) return;
       p.rest = false;
-      say(s, `${nameOf(s, s.turn)}は1回休み`);
+      say(s, `${nameOf(s, s.turn)}は1回休み`, 'r');
     }
   }
 
@@ -1816,20 +1880,20 @@ button { cursor: pointer; touch-action: manipulation; }
       p.goal = ++s.goals;
       const bonus = GOAL_BONUS[p.goal - 1];
       medals(s, me, bonus);
-      say(s, `${who}が${p.goal}番目にゴール！メダル＋${bonus}`);
+      say(s, `${who}が${p.goal}番目にゴール！メダル＋${bonus}`, 'G');
       return active(s).length <= 1 ? finish(s) : advance(s);
     }
-    if (kind === 'm') { medals(s, me, 3); say(s, `${who}はメダルを3枚ひろった`); }
-    if (kind === 'M') { medals(s, me, 5); say(s, `${who}はたからばこを見つけた！メダル＋5`); }
-    if (kind === 'l') say(s, `${who}はメダルを${medals(s, me, -2)}枚おとした`);
+    if (kind === 'm') { medals(s, me, 3); say(s, `${who}はメダルを3枚ひろった`, 'm'); }
+    if (kind === 'M') { medals(s, me, 5); say(s, `${who}はたからばこを見つけた！メダル＋5`, 'M'); }
+    if (kind === 'l') say(s, `${who}はメダルを${medals(s, me, -2)}枚おとした`, 'l');
     if (kind === 'i') giveItem(s, me);
-    if (kind === 'f') { say(s, `${who}は3マス進む`); move(s, me, 3); }
-    if (kind === 'b') { say(s, `${who}は2マスもどる`); move(s, me, -2); }
-    if (kind === 'r') { p.rest = true; say(s, `${who}は次の番をお休み`); }
+    if (kind === 'f') { say(s, `${who}は3マス進む`, 'f'); move(s, me, 3); }
+    if (kind === 'b') { say(s, `${who}は2マスもどる`, 'b'); move(s, me, -2); }
+    if (kind === 'r') { p.rest = true; say(s, `${who}は次の番をお休み`, 'r'); }
     if (kind === 'e') happening(s);
     if (kind === '?') {
       s.found[mapOf(s).secrets.findIndex((r) => r.entry === p.i)] = true;
-      say(s, `${who}がかくし道を見つけた！`);
+      say(s, `${who}がかくし道を見つけた！`, '?');
       s.phase = 'choose';
       return;
     }
@@ -1882,7 +1946,7 @@ button { cursor: pointer; touch-action: manipulation; }
     const me = s.players[s.turn];
     me.items.splice(me.items.indexOf(id), 1);
     s.used = true;
-    say(s, `${nameOf(s, s.turn)}が「${ITEMS[id].name}」を使った`);
+    say(s, `${nameOf(s, s.turn)}が「${ITEMS[id].name}」を使った`, 'item:' + id);
     if (id === 'double') s.double = true;
     if (id === 'aim') return go(s, [value]);
     if (!ITEMS[id].target) return;
@@ -1890,14 +1954,14 @@ button { cursor: pointer; touch-action: manipulation; }
     const g = foe.items.indexOf('guard');
     if (g >= 0) {
       foe.items.splice(g, 1);
-      say(s, `${nameOf(s, target)}は「${ITEMS.guard.name}」でふせいだ！`);
+      say(s, `${nameOf(s, target)}は「${ITEMS.guard.name}」でふせいだ！`, 'item:guard');
     } else if (id === 'rope') {
       move(s, target, -3);
-      say(s, `${nameOf(s, target)}は3マスもどった`);
+      say(s, `${nameOf(s, target)}は3マスもどった`, 'item:rope');
     } else {
       const n = medals(s, target, -3);
       medals(s, s.turn, n);
-      say(s, `${nameOf(s, target)}からメダルを${n}枚もらった`);
+      say(s, `${nameOf(s, target)}からメダルを${n}枚もらった`, 'item:magnet');
     }
   }
 
@@ -1928,7 +1992,10 @@ button { cursor: pointer; touch-action: manipulation; }
 (function (root) {
   const FGP = root.FGP;
   const S = FGP.sugoroku;
-  const { h, avatar, plate, faceSvg, ask } = FGP.ui;
+  const { h, avatar, plate, faceSvg, ask, turnBanner } = FGP.ui;
+  const STEP_MS = 400; // コマが1マス進む時間
+  const EVENT_MS = 2000; // できごとのカードを見せる時間（さわると早送り）
+  const CPU_WAIT = 800;
   const CELL = 120;
   const RING = ['#dc4437', '#2171bd', '#2c8f55', '#8a4fb0'];
   const INK = '#22304a';
@@ -1970,12 +2037,26 @@ button { cursor: pointer; touch-action: manipulation; }
   const itemIcon = (id) => h('span', { class: 'sg-item', role: 'img', 'aria-label': S.ITEMS[id].name, svg: ITEM_ICON[id] });
   const icon = (k) => h('span', { class: 'sg-item', 'aria-hidden': 'true', svg: `<svg viewBox="0 0 60 60">${ICON[k]}</svg>` });
 
+  const MEDAL_NOTE = '「メダル」は、この対戦だけの得点です。おみせで使うコインとは別のもので、対戦が終わるとなくなります。';
+  /** 対戦の最初に、何を集めるゲームなのかを伝える */
+  const intro = () => ask({
+    title: 'メダルをいちばん多く集めた人の勝ち！',
+    body: [
+      h('ul', { class: 'sg-rules' },
+        h('li', {}, icon('m'), h('span', {}, 'メダルのマスに止まると増える')),
+        h('li', {}, icon('l'), h('span', {}, 'このマスに止まると減る')),
+        h('li', {}, icon('G'), h('span', {}, `早くゴールするとボーナス。1番なら＋${S.GOAL_BONUS[0]}枚`))),
+      h('p', { class: 'sg-note' }, MEDAL_NOTE)],
+    buttons: [{ label: 'はじめる', class: 'main', value: true }],
+  });
+
   function showRules() {
     const li = (pic, text) => h('li', {}, pic, h('span', {}, text));
     return ask({
       title: '遊びかた',
       body: [
         h('p', {}, `サイコロをふって「ストップ！」で止め、出た目だけ進んでメダルを集めます。1人をのぞいて全員がゴールしたら終わり。メダルがいちばん多い人の勝ち！ 早くゴールするとボーナスがもらえます（1番＋${S.GOAL_BONUS[0]}、2番＋${S.GOAL_BONUS[1]}、3番＋${S.GOAL_BONUS[2]}）。`),
+        h('p', {}, MEDAL_NOTE),
         h('p', {}, 'アイテムは3つまで持てて、サイコロをふる前に1つ使えます。'),
         h('ul', { class: 'sg-rules' }, Object.entries(S.ITEMS).map(([id, x]) => li(itemIcon(id), `${x.name}：${x.desc}`))),
         h('ul', { class: 'sg-rules' },
@@ -2012,14 +2093,18 @@ button { cursor: pointer; touch-action: manipulation; }
     let timer = null;
     let tall = null;
     let board = null;
+    let announced = null; // 番の合図を出した人
+    let ready = s.log.length > 0; // 最初の説明がすんだか
     let shown = s.players.map((p) => ({ path: p.path, i: p.i }));
     const seatsEl = h('div', { class: 'sg-seats' });
     const boardEl = h('div', { class: 'sg-boardarea' });
     const panel = h('section', { class: 'sg-panel', 'aria-label': 'いまの番' });
-    el.replaceChildren(h('main', { class: 'sg-table ' + s.map }, seatsEl, boardEl, panel));
+    const tableEl = h('main', { class: 'sg-table ' + s.map }, seatsEl, boardEl, panel);
+    el.replaceChildren(tableEl);
 
     function layout() {
-      const now = boardEl.clientHeight > boardEl.clientWidth;
+      // 盤のまわりの高さは番ごとに変わるので、画面の向きだけで決める（途中で盤の向きが変わらないように）
+      const now = root.innerHeight > root.innerWidth;
       if (now !== tall) {
         tall = now;
         board = buildBoard(s, tall);
@@ -2038,7 +2123,26 @@ button { cursor: pointer; touch-action: manipulation; }
           board.el.querySelector(`[data-pawn="${seat}"]`).style.transform = `translate(${x + dx}px, ${y + dy}px)`;
         });
       }
+      s.seats.forEach((_, i) => board.el.querySelector(`[data-pawn="${i}"]`).classList.toggle('now', !busy && i === s.turn && s.phase !== 'over'));
       s.found.forEach((f, k) => board.el.querySelector(`[data-secret="${k}"]`).classList.toggle('on', f));
+    }
+
+    /** できごとを大きなカードで見せ、メダルの数もその時点のものに変える */
+    async function showEvent(ev, before) {
+      const changes = ev.medals.map((n, i) => ({ i, from: before[i], to: n })).filter((c) => c.from !== c.to);
+      seatsEl.querySelectorAll('.medals').forEach((el2, i) => {
+        el2.lastChild.textContent = `${ev.medals[i]}枚`;
+        el2.classList.toggle('changed', ev.medals[i] !== before[i]);
+      });
+      const pic = ev.icon.startsWith('item:') ? itemIcon(ev.icon.slice(5)) : icon(ev.icon);
+      await new Promise((resolve) => {
+        const done = () => { clearTimeout(limit); card.remove(); resolve(); };
+        const card = h('div', { class: 'sg-event', onclick: done }, pic, h('b', {}, ev.text),
+          changes.map((c) => h('p', { class: c.to > c.from ? 'up' : 'down' }, avatar(s.seats[c.i], 'sm'),
+            h('span', {}, 'メダル ', String(c.from), '枚 → ', h('strong', {}, `${c.to}枚`)))));
+        const limit = setTimeout(done, EVENT_MS + (changes.length > 1 ? 600 : 0));
+        tableEl.append(card);
+      });
     }
 
     function drawSeats() {
@@ -2050,7 +2154,7 @@ button { cursor: pointer; touch-action: manipulation; }
           avatar(x, 'sm'),
           h('div', { class: 'who' }, h('b', {}, x.name), h('small', {}, note || ' ')),
           h('div', { class: 'have' },
-            h('span', { class: 'medals', 'aria-label': `メダル${p.medals}枚` }, icon('m'), String(p.medals)),
+            h('span', { class: 'medals', 'aria-label': `メダル${p.medals}枚` }, icon('m'), h('span', {}, `${p.medals}枚`)),
             h('span', { class: 'items' }, p.items.map(itemIcon))));
       }), h('button', { class: 'btn sg-quit', onclick: menu }, 'メニュー'));
     }
@@ -2144,6 +2248,8 @@ button { cursor: pointer; touch-action: manipulation; }
       if (busy || dead) return;
       const mover = s.turn;
       const useDouble = s.double;
+      const phase = s.phase;
+      let medals = s.players.map((p) => p.medals);
       fn();
       ctx.save(s);
       busy = true;
@@ -2157,29 +2263,42 @@ button { cursor: pointer; touch-action: manipulation; }
         box.replaceChildren(...s.dice.map((n) => die(n)));
         await wait(stopped ? 600 : 350);
       } else panel.querySelectorAll('button').forEach((b) => (b.disabled = true));
-      for (const { seat, path, i } of s.anim) {
+      for (const a of s.anim) {
         if (dead) return;
-        shown[seat] = { path, i };
+        if (a.icon) {
+          await showEvent(a, medals);
+          medals = a.medals;
+          continue;
+        }
+        shown[a.seat] = { path: a.path, i: a.i };
         drawPawns();
-        await wait(230);
+        await wait(STEP_MS);
       }
       if (dead) return;
       busy = false;
-      render();
+      // ほかの人が全員休みなどで、もう一度同じ人の番になった
+      const again = s.turn === mover && s.phase === 'roll' && (s.dice.length > 0 || phase === 'choose');
+      if (again) announced = null;
+      render(again);
     }
 
-    function render() {
+    function render(again) {
       shown = s.players.map((p) => ({ path: p.path, i: p.i }));
       drawSeats();
       drawPanel();
       layout();
       clearTimeout(timer);
-      if (s.phase !== 'over' && s.seats[s.turn].kind === 'cpu') {
+      if (s.phase === 'over' || !ready) return;
+      const cpu = () => {
+        if (dead || s.seats[s.turn].kind !== 'cpu') return;
         timer = setTimeout(() => {
           const m = S.cpuMove(s);
           act(() => (m.type === 'item' ? S.useItem(s, m.id, m) : m.type === 'choose' ? S.choose(s, m.yes) : S.roll(s)));
-        }, 1400);
-      }
+        }, CPU_WAIT);
+      };
+      if (announced === s.turn) return cpu();
+      announced = s.turn;
+      turnBanner(s.seats[s.turn], { again }).then(cpu);
     }
 
     async function menu() {
@@ -2199,6 +2318,7 @@ button { cursor: pointer; touch-action: manipulation; }
     const watch = new ResizeObserver(() => { if (!dead) layout(); });
     render();
     watch.observe(boardEl);
+    if (!ready) intro().then(() => { ready = true; if (!dead) render(); });
     return () => { dead = true; clearTimeout(timer); watch.disconnect(); };
   }
 
@@ -2380,7 +2500,7 @@ button { cursor: pointer; touch-action: manipulation; }
 (function (root) {
   const FGP = root.FGP;
   const M = FGP.memory;
-  const { h, avatar, plate, faceSvg, ask } = FGP.ui;
+  const { h, avatar, plate, faceSvg, ask, turnBanner } = FGP.ui;
   const INK = '#22304a';
   const FLIP_WAIT = 1000;
   const SHOW_WAIT = 1900; // コンピューターがはずれたカードを見せておく時間
@@ -2407,7 +2527,7 @@ button { cursor: pointer; touch-action: manipulation; }
     return ask({
       title: '遊びかた',
       body: [
-        h('p', {}, '順番にカードを2枚めくります。同じ絵なら自分のもので、つづけてもう一度めくれます。ちがう絵なら伏せて、次の人の番です。全部なくなったとき、点の多い人の勝ち！'),
+        h('p', {}, '順番にカードを2枚めくります。同じ絵なら自分のもの（カードは消えます）で、つづけてもう一度めくれます。ちがう絵なら伏せて、次の人の番です。全部なくなったとき、点の多い人の勝ち！'),
         h('ul', { class: 'mm-rules' },
           h('li', {}, h('b', {}, '1組'), `${M.POINT.pair}点`),
           h('li', {}, h('b', {}, 'れんぞくボーナス'), `つづけてそろえると、1組ごとに＋${M.POINT.chain}点`),
@@ -2423,6 +2543,7 @@ button { cursor: pointer; touch-action: manipulation; }
     const s = ctx.state;
     let timer = null;
     let dead = false;
+    let announced = null; // 番の合図を出した人
     const seatsEl = h('div', { class: 'seats' });
     const boardEl = h('div', { class: 'mm-board' });
     const panel = h('section', { class: 'mm-panel', 'aria-label': 'いまの番' });
@@ -2447,7 +2568,6 @@ button { cursor: pointer; touch-action: manipulation; }
         const look = state + (state === 'up' ? s.cards[i] : '');
         if (looks[i] !== look) {
           el2.innerHTML = state === 'up' ? picture(s.cards[i]) : state === 'down' ? BACK : '';
-          if (state === 'gone') el2.append(avatar(s.seats[s.taken[i]]));
           looks[i] = look;
         }
         const mixed = s.last?.type === 'mix' && s.last.at.includes(i);
@@ -2514,14 +2634,19 @@ button { cursor: pointer; touch-action: manipulation; }
       drawSeats();
       drawPanel();
       layout();
-      if (s.phase !== 'over' && !myTurn()) {
+      if (s.phase === 'over') return;
+      const cpu = () => {
+        if (dead || myTurn()) return;
         timer = setTimeout(() => act(() => {
           const m = M.cpuMove(s);
           if (m.type === 'flip') M.flip(s, m.i);
           else if (m.type === 'skill') M.useSkill(s, m.id);
           else M.close(s);
         }), s.phase === 'miss' ? SHOW_WAIT : FLIP_WAIT);
-      }
+      };
+      if (announced === s.turn) return cpu();
+      announced = s.turn;
+      turnBanner(s.seats[s.turn]).then(cpu);
     }
 
     async function menu() {
@@ -2569,6 +2694,7 @@ button { cursor: pointer; touch-action: manipulation; }
   function show(...nodes) {
     if (cleanup) cleanup();
     cleanup = null;
+    document.querySelector('.turnbanner')?.remove();
     atHome = false;
     app.replaceChildren(...nodes);
     root.scrollTo(0, 0);
